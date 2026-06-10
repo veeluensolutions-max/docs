@@ -1,0 +1,59 @@
+/* src/app/login/login.css */
+
+/* Gold metallic gradient text utilities */
+.text-gold-gradient {
+  background: linear-gradient(135deg, #9a7134 0%, #dfba73 30%, #f5e0a8 50%, #b88d3d 70%, #8c611f 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Background dots overlay */
+.bg-dots {
+  background-image: radial-gradient(rgba(176, 125, 59, 0.05) 1.5px, transparent 1.5px);
+  background-size: 24px 24px;
+}
+
+/* Soft transition effects */
+.transition-all-custom {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Float card animation */
+@keyframes float {
+  0% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+  100% {
+    transform: translateY(0px);
+  }
+}
+
+.float-hover:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 20px 40px rgba(176, 125, 59, 0.08);
+}
+
+/* Clean custom focus ring */
+.input-field:focus {
+  border-color: #b07d3b;
+  box-shadow: 0 0 0 4px rgba(176, 125, 59, 0.1);
+  background-color: #ffffff;
+}
+
+/* Layout response styles */
+@media (max-width: 1024px) {
+  .login-split {
+    flex-direction: column;
+  }
+  .login-left-panel {
+    display: none;
+  }
+  .login-right-panel {
+    width: 100%;
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+}
