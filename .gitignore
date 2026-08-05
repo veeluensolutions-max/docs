@@ -39,3 +39,13 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# backend
+backend/node_modules/
+backend/logs/
+backend/.wwebjs_auth/
+backend/.wwebjs_cache/
+backend/session-*
+backend/*.log
+backend/api-debug.txt
+backend/database.sqlite

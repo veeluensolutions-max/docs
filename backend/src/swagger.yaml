@@ -1,0 +1,309 @@
+openapi: 3.0.0
+info:
+  title: SaaS Multi-User WhatsApp API
+  version: 1.0.0
+  description: API versioned under /v1 for contacts, payments, documents, health status, and other resources.
+servers:
+  - url: /v1
+    description: v1 endpoints
+  - url: /api
+    description: Legacy/Direct API endpoints
+paths:
+  /health:
+    get:
+      summary: Health check
+      description: Check if server is running and database is connected.
+      responses:
+        '200':
+          description: Uptime and database connection status.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: OK
+                  uptime:
+                    type: number
+                    example: 120.45
+                  db:
+                    type: string
+                    example: connected
+        '500':
+          description: Database connection error.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ERROR
+                  error:
+                    type: string
+                    example: Database connection failed
+  /contacts:
+    get:
+      summary: List all contacts
+      parameters:
+        - name: x-client-id
+          in: header
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of contacts.
+    post:
+      summary: Create a contact
+      parameters:
+        - name: x-client-id
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - contact_id
+                - name
+              properties:
+                contact_id:
+                  type: string
+                name:
+                  type: string
+                status:
+                  type: string
+      responses:
+        '201':
+          description: Contact created successfully.
+  /contacts/{id}:
+    get:
+      summary: Get contact by ID
+      parameters:
+        - name: x-client-id
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Contact details.
+        '404':
+          description: Contact not found.
+    put:
+      summary: Update a contact
+      parameters:
+        - name: x-client-id
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Contact updated.
+        '404':
+          description: Contact not found.
+    delete:
+      summary: Delete a contact
+      parameters:
+        - name: x-client-id
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Contact deleted.
+        '404':
+          description: Contact not found.
+  /payments:
+    get:
+      summary: List payments
+      parameters:
+        - name: x-client-id
+          in: header
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of payments.
+    post:
+      summary: Create a payment
+      parameters:
+        - name: x-client-id
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - type
+                - amount
+                - contact_id
+              properties:
+                type:
+                  type: string
+                amount:
+                  type: number
+                contact_id:
+                  type: string
+      responses:
+        '201':
+          description: Payment created.
+  /payments/{id}:
+    get:
+      summary: Get payment by ID
+      parameters:
+        - name: x-client-id
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Payment details.
+        '404':
+          description: Payment not found.
+  /documents:
+    get:
+      summary: List documents
+      parameters:
+        - name: x-client-id
+          in: header
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of documents.
+    post:
+      summary: Create a document
+      parameters:
+        - name: x-client-id
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - title
+              properties:
+                title:
+                  type: string
+                content:
+                  type: string
+      responses:
+        '201':
+          description: Document created.
+  /documents/{id}:
+    get:
+      summary: Get document by ID
+      parameters:
+        - name: x-client-id
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Document details.
+        '404':
+          description: Document not found.
+    put:
+      summary: Update a document
+      parameters:
+        - name: x-client-id
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Document updated.
+        '404':
+          description: Document not found.
+    delete:
+      summary: Delete a document
+      parameters:
+        - name: x-client-id
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Document deleted.
+        '404':
+          description: Document not found.
+components:
+  securitySchemes:
+    ClientIdAuth:
+      type: apiKey
+      in: header
+      name: x-client-id
+security:
+  - ClientIdAuth: []
