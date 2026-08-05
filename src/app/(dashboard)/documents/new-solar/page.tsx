@@ -221,6 +221,64 @@ function NewSolarProposalPageContent() {
     slogan: ""
   });
 
+  const [debouncedCompany, setDebouncedCompany] = useState<any>({});
+  const [debouncedClient, setDebouncedClient] = useState<any>({});
+  const [debouncedSolarSystem, setDebouncedSolarSystem] = useState<any>({});
+  const [debouncedEquipment, setDebouncedEquipment] = useState<any[]>([]);
+  const [debouncedCommercial, setDebouncedCommercial] = useState<any>({});
+  const [debouncedDeadlines, setDebouncedDeadlines] = useState<any>({});
+  const [debouncedWarranties, setDebouncedWarranties] = useState<any>({});
+  const [debouncedAssets, setDebouncedAssets] = useState<any>({});
+  const [debouncedCustomTexts, setDebouncedCustomTexts] = useState<any>({});
+  const [debouncedProposal, setDebouncedProposal] = useState<any>({});
+
+  useEffect(() => {
+    if (Object.keys(company || {}).length > 0) setDebouncedCompany(company);
+  }, [company]);
+  useEffect(() => {
+    if (Object.keys(client || {}).length > 0) setDebouncedClient(client);
+  }, [client]);
+  useEffect(() => {
+    if (Object.keys(solarSystem || {}).length > 0) setDebouncedSolarSystem(solarSystem);
+  }, [solarSystem]);
+  useEffect(() => {
+    if ((equipment || []).length > 0) setDebouncedEquipment(equipment);
+  }, [equipment]);
+  useEffect(() => {
+    if (Object.keys(commercial || {}).length > 0) setDebouncedCommercial(commercial);
+  }, [commercial]);
+  useEffect(() => {
+    if (Object.keys(deadlines || {}).length > 0) setDebouncedDeadlines(deadlines);
+  }, [deadlines]);
+  useEffect(() => {
+    if (Object.keys(warranties || {}).length > 0) setDebouncedWarranties(warranties);
+  }, [warranties]);
+  useEffect(() => {
+    if (Object.keys(assets || {}).length > 0) setDebouncedAssets(assets);
+  }, [assets]);
+  useEffect(() => {
+    if (Object.keys(customTexts || {}).length > 0) setDebouncedCustomTexts(customTexts);
+  }, [customTexts]);
+  useEffect(() => {
+    if (Object.keys(proposal || {}).length > 0) setDebouncedProposal(proposal);
+  }, [proposal]);
+
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedCompany(company);
+      setDebouncedClient(client);
+      setDebouncedSolarSystem(solarSystem);
+      setDebouncedEquipment(equipment);
+      setDebouncedCommercial(commercial);
+      setDebouncedDeadlines(deadlines);
+      setDebouncedWarranties(warranties);
+      setDebouncedAssets(assets);
+      setDebouncedCustomTexts(customTexts);
+      setDebouncedProposal(proposal);
+    }, 400);
+    return () => clearTimeout(handler);
+  }, [company, client, solarSystem, equipment, commercial, deadlines, warranties, assets, customTexts, proposal]);
+
   // Load clients and global company config
   useEffect(() => {
     async function loadInitial() {
@@ -1119,6 +1177,20 @@ function NewSolarProposalPageContent() {
 
       {/* RIGHT COLUMN: Real-time HTML Preview */}
       <div className="w-full lg:w-1/2 flex flex-col space-y-4 bg-slate-100 p-6 rounded-3xl border border-slate-200">
+        {(() => {
+          const company = debouncedCompany;
+          const client = debouncedClient;
+          const solarSystem = debouncedSolarSystem;
+          const equipment = debouncedEquipment;
+          const commercial = debouncedCommercial;
+          const deadlines = debouncedDeadlines;
+          const warranties = debouncedWarranties;
+          const assets = debouncedAssets;
+          const customTexts = debouncedCustomTexts;
+          const proposal = debouncedProposal;
+
+          return (
+            <>
         
         {/* Preview Header controls */}
         <div className="flex items-center justify-between border-b border-slate-200 pb-3 flex-wrap gap-2">
@@ -1520,10 +1592,12 @@ function NewSolarProposalPageContent() {
                 </div>
               );
             })}
+            </div>
           </div>
-        </div>
-
-      </div>
+        </>
+      );
+    })()}
+  </div>
 
     </div>
   );
