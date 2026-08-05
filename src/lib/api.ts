@@ -1,7 +1,7 @@
 // src/lib/api.ts
 
 export const BACKEND_URL = typeof window !== "undefined"
-  ? "" // Use relative URLs on the client-side to route requests through Next.js rewrites
+  ? `http://${process.env.NEXT_PUBLIC_BACKEND_HOST || "localhost"}:${process.env.NEXT_PUBLIC_BACKEND_PORT || "3001"}`
   : `http://${process.env.NEXT_PUBLIC_BACKEND_HOST || "127.0.0.1"}:${process.env.NEXT_PUBLIC_BACKEND_PORT || "3001"}`;
 
 export function getClientId(): string | null {
