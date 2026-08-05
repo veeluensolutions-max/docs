@@ -7,6 +7,7 @@ import {
   StyleSheet,
 } from "@react-pdf/renderer";
 import { VeeluenDocument } from "@/types/document";
+import { SolarPDFDocument } from "./SolarPDFDocument";
 
 // ─── Colors ─────────────────────────────────────────────────────────────────
 const C = {
@@ -176,6 +177,9 @@ interface Props {
 }
 
 export function VeeluenPDFDocument({ data }: Props) {
+  if (data?.service === "Energia Solar / Usina Fotovoltaica") {
+    return <SolarPDFDocument data={data} />;
+  }
   // Safe extraction of details (supports flat layout or nested SQLite details layout)
   const details = data?.details || {};
   const items = details.items ?? data?.items ?? [];

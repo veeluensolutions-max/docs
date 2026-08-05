@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams, useSearchParams, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { ArrowLeft, Download, FileText, User, Calendar, Clock, DollarSign, CheckCircle, AlertCircle, Edit3, Save, X, Plus, Trash2, Share2, Link2, MessageCircle } from "lucide-react";
 import { apiFetch } from "@/lib/api";
@@ -26,6 +26,7 @@ const formatCurrency = (v: number) => v.toLocaleString("pt-BR", { style: "curren
 export default function DocumentDetailPage() {
   const params = useParams();
   const searchParams = useSearchParams();
+  const router = useRouter();
   const id = params?.id as string;
   const shouldEdit = searchParams?.get("edit") === "true";
 
@@ -213,7 +214,7 @@ export default function DocumentDetailPage() {
       setShowWhatsAppModal(false);
       
       // Atualiza o status do documento localmente
-      setDocument(prev => prev ? { ...prev, status: prev.status === 'Rascunho' ? 'Enviada' : prev.status } : null);
+      setDocument((prev: any) => prev ? { ...prev, status: prev.status === 'Rascunho' ? 'Enviada' : prev.status } : null);
     } catch (err: any) {
       alert(err.message || "Erro ao enviar proposta via WhatsApp.");
     } finally {
@@ -472,7 +473,13 @@ export default function DocumentDetailPage() {
               </>
             ) : (
               <button 
-                onClick={handleStartEdit}
+                onClick={() => {
+                  if (document.service === "Energia Solar / Usina Fotovoltaica") {
+                    router.push(`/documents/new-solar?edit=${document.id}`);
+                  } else {
+                    handleStartEdit();
+                  }
+                }}
                 className="flex items-center gap-1.5 px-4 py-2 bg-white border border-slate-200 text-slate-600 hover:text-[#0a192f] hover:border-slate-300 font-bold rounded-xl transition-all text-xs cursor-pointer"
               >
                 <Edit3 size={14} /> Editar Proposta
@@ -830,229 +837,310 @@ export default function DocumentDetailPage() {
         )}
       </div>
 
-      {/* Objective */}
-      <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
-        <h2 className="text-sm font-black text-slate-400 uppercase tracking-widest mb-3">Objetivo</h2>
-        {isEditingDoc ? (
-          <textarea 
-            rows={4} 
-            value={editObjective} 
-            onChange={(e) => setEditObjective(e.target.value)} 
-            className={`${fieldCls} resize-none`}
-          />
-        ) : (
-          <p className="text-slate-700 font-medium leading-relaxed whitespace-pre-line">{details.objective || "Não informado"}</p>
-        )}
-      </div>
-
-      {/* Scope + Activities */}
-      <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm space-y-5">
-        <div>
-          <h2 className="text-sm font-black text-slate-400 uppercase tracking-widest mb-3">Escopo Técnico</h2>
-          {isEditingDoc ? (
-            <textarea 
-              rows={5} 
-              value={editScope} 
-              onChange={(e) => setEditScope(e.target.value)} 
-              className={`${fieldCls} resize-none`}
-            />
-          ) : (
-            <p className="text-slate-700 font-medium leading-relaxed whitespace-pre-line">{details.scope || "Não detalhado"}</p>
-          )}
-        </div>
-        {!isEditingDoc && activities.length > 0 && (
-          <div className="border-t border-slate-100 pt-5">
-            <h2 className="text-sm font-black text-slate-400 uppercase tracking-widest mb-3">Atividades Inclusas</h2>
-            <ul className="space-y-2">
-              {activities.map((act: string, i: number) => (
-                <li key={i} className="flex items-start gap-3 text-slate-700 font-medium text-sm">
-                  <CheckCircle size={16} className="text-[#b07d3b] mt-0.5 shrink-0" />
-                  {act}
-                </li>
-              ))}
-            </ul>
+      {document.service === "Energia Solar / Usina Fotovoltaica" ? (
+        <div className="space-y-6">
+          {/* Dimensionamento */}
+          <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+            <h2 className="text-sm font-black text-slate-400 uppercase tracking-widest mb-4">Dimensionamento do Sistema</h2>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-slate-700">
+              <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                <span className="text-[10px] font-black text-slate-400 uppercase block mb-1">Geração Estimada</span>
+                <span className="text-sm font-bold text-[#0a192f]">{details.solarSystem?.monthlyGeneration} {details.solarSystem?.generationUnit || "kWh/mês"}</span>
+              </div>
+              <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                <span className="text-[10px] font-black text-slate-400 uppercase block mb-1">Potência Usina</span>
+                <span className="text-sm font-bold text-[#0a192f]">{details.solarSystem?.installedPowerKwp} kWp</span>
+              </div>
+              <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                <span className="text-[10px] font-black text-slate-400 uppercase block mb-1">Área Estimada</span>
+                <span className="text-sm font-bold text-[#0a192f]">{details.solarSystem?.requiredArea} m²</span>
+              </div>
+              <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                <span className="text-[10px] font-black text-slate-400 uppercase block mb-1">Qtd de Painéis</span>
+                <span className="text-sm font-bold text-[#0a192f]">{details.solarSystem?.moduleQuantity} módulos</span>
+              </div>
+            </div>
           </div>
-        )}
-      </div>
 
-      {/* Investment table */}
-      {(items.length > 0 || isEditingDoc) && (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-          <div className="p-6 border-b border-slate-100 flex items-center justify-between">
-            <h2 className="text-sm font-black text-slate-400 uppercase tracking-widest">Investimento</h2>
-            {isEditingDoc && (
-              <button 
-                type="button" 
-                onClick={addEditItem}
-                className="text-xs font-bold text-[#b07d3b] hover:text-[#0a192f] flex items-center gap-1 transition-colors cursor-pointer"
-              >
-                <Plus size={14} /> Adicionar Item
-              </button>
-            )}
-          </div>
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="bg-slate-50/50 border-b border-slate-100">
-                <th className="px-6 py-3 text-left text-xs font-black text-slate-400 uppercase tracking-wider">Descrição</th>
-                <th className="px-4 py-3 text-center text-xs font-black text-slate-400 uppercase tracking-wider w-24">Qtd</th>
-                <th className="px-4 py-3 text-center text-xs font-black text-slate-400 uppercase tracking-wider w-24">Un.</th>
-                <th className="px-4 py-3 text-right text-xs font-black text-slate-400 uppercase tracking-wider w-36">Valor Unit.</th>
-                <th className="px-6 py-3 text-right text-xs font-black text-slate-400 uppercase tracking-wider w-32">Total</th>
-                {isEditingDoc && <th className="w-12"></th>}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-50">
-              {items.map((item: any, i: number) => (
-                <tr key={i} className="hover:bg-[#fdfbf7] transition-colors">
-                  <td className="px-6 py-3 font-medium text-slate-700">
-                    {isEditingDoc ? (
-                      <input 
-                        type="text" 
-                        value={item.description} 
-                        onChange={(e) => updateEditItem(i, "description", e.target.value)} 
-                        className={fieldCls}
-                      />
-                    ) : (
-                      item.description
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-center text-slate-600">
-                    {isEditingDoc ? (
-                      <input 
-                        type="number" 
-                        min={1} 
-                        value={item.quantity} 
-                        onChange={(e) => updateEditItem(i, "quantity", Number(e.target.value))} 
-                        className="w-full px-2 py-1.5 border border-slate-200 rounded-lg text-xs font-semibold focus:outline-none focus:border-[#b07d3b] bg-white text-center"
-                      />
-                    ) : (
-                      item.quantity
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-center text-slate-500 text-xs font-bold">
-                    {isEditingDoc ? (
-                      <select 
-                        value={item.unit} 
-                        onChange={(e) => updateEditItem(i, "unit", e.target.value)} 
-                        className="w-full px-2 py-1.5 border border-slate-200 rounded-lg text-xs font-semibold focus:outline-none focus:border-[#b07d3b] bg-white"
-                      >
-                        <option>Serv.</option><option>Un.</option><option>Lote</option><option>m²</option><option>m³</option><option>hr</option>
-                      </select>
-                    ) : (
-                      item.unit
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-right text-slate-600">
-                    {isEditingDoc ? (
-                      <input 
-                        type="number" 
-                        min={0} 
-                        step={0.01} 
-                        value={item.unitValue} 
-                        onChange={(e) => updateEditItem(i, "unitValue", Number(e.target.value))} 
-                        className="w-full px-2 py-1.5 border border-slate-200 rounded-lg text-xs font-semibold focus:outline-none focus:border-[#b07d3b] bg-white text-right"
-                      />
-                    ) : (
-                      formatCurrency(item.unitValue || 0)
-                    )}
-                  </td>
-                  <td className="px-6 py-3 text-right font-black text-[#0a192f]">
-                    {formatCurrency(item.total || 0)}
-                  </td>
-                  {isEditingDoc && (
-                    <td className="px-3 py-3 text-center">
-                      {items.length > 1 && (
-                        <button 
-                          type="button" 
-                          onClick={() => removeEditItem(i)} 
-                          className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      )}
-                    </td>
-                  )}
+          {/* Equipamentos */}
+          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+            <div className="p-6 border-b border-slate-100">
+              <h2 className="text-sm font-black text-slate-400 uppercase tracking-widest">Equipamentos da Proposta</h2>
+            </div>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="bg-slate-50/50 border-b border-slate-100">
+                  <th className="px-6 py-3 text-left text-xs font-black text-slate-400 uppercase tracking-wider">Descrição</th>
+                  <th className="px-4 py-3 text-center text-xs font-black text-slate-400 uppercase tracking-wider w-24">Qtd</th>
+                  <th className="px-4 py-3 text-center text-xs font-black text-slate-400 uppercase tracking-wider w-24">Marca</th>
+                  <th className="px-4 py-3 text-center text-xs font-black text-slate-400 uppercase tracking-wider w-36">Modelo</th>
+                  <th className="px-6 py-3 text-right text-xs font-black text-slate-400 uppercase tracking-wider w-32">Garantia</th>
                 </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr className="bg-[#0a192f]">
-                <td colSpan={4} className="px-6 py-4 text-[#d4a373] font-black text-sm uppercase tracking-wider">Valor Total do Investimento</td>
-                <td className="px-6 py-4 text-right text-[#d4a373] font-black text-lg">{formatCurrency(totalValue)}</td>
-                {isEditingDoc && <td></td>}
-              </tr>
-            </tfoot>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-50 text-slate-700">
+                {details.equipment?.map((eq: any, idx: number) => (
+                  <tr key={idx} className="hover:bg-slate-50/40">
+                    <td className="px-6 py-3 font-bold text-[#0a192f]">{eq.name || eq.description}</td>
+                    <td className="px-4 py-3 text-center">{eq.quantity}</td>
+                    <td className="px-4 py-3 text-center">{eq.brand || "-"}</td>
+                    <td className="px-4 py-3 text-center">{eq.model || "-"}</td>
+                    <td className="px-6 py-3 text-right">{eq.warranty || "-"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Condições Comerciais */}
+          <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+            <h2 className="text-sm font-black text-slate-400 uppercase tracking-widest mb-4">Condições Comerciais</h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="bg-[#fdfbf7] p-4 rounded-xl border border-slate-200">
+                <span className="text-[10px] font-black text-slate-400 uppercase block mb-1">Valor do Investimento</span>
+                <span className="text-sm font-black text-slate-800">{details.commercial?.finalValue?.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) || document.value}</span>
+              </div>
+              <div className="bg-[#fdfbf7] p-4 rounded-xl border border-slate-200">
+                <span className="text-[10px] font-black text-slate-400 uppercase block mb-1">Forma de Pagamento</span>
+                <span className="text-sm font-bold text-[#0a192f]">{details.commercial?.paymentMethod}</span>
+              </div>
+              <div className="bg-[#fdfbf7] p-4 rounded-xl border border-slate-200">
+                <span className="text-[10px] font-black text-slate-400 uppercase block mb-1">Prazo de Instalação</span>
+                <span className="text-sm font-bold text-[#0a192f]">{details.deadlines?.installationDeadline} contados após {details.deadlines?.deadlineStartCondition}</span>
+              </div>
+              <div className="md:col-span-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                <span className="text-[10px] font-black text-slate-400 uppercase block mb-1">Valor por Extenso</span>
+                <span className="text-xs font-bold text-slate-600 italic">"{details.commercial?.valueInWords}"</span>
+              </div>
+            </div>
+          </div>
         </div>
+      ) : (
+        <>
+          {/* Objective */}
+          <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+            <h2 className="text-sm font-black text-slate-400 uppercase tracking-widest mb-3">Objetivo</h2>
+            {isEditingDoc ? (
+              <textarea 
+                rows={4} 
+                value={editObjective} 
+                onChange={(e) => setEditObjective(e.target.value)} 
+                className={`${fieldCls} resize-none`}
+              />
+            ) : (
+              <p className="text-slate-700 font-medium leading-relaxed whitespace-pre-line">{details.objective || "Não informado"}</p>
+            )}
+          </div>
+
+          {/* Scope + Activities */}
+          <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm space-y-5">
+            <div>
+              <h2 className="text-sm font-black text-slate-400 uppercase tracking-widest mb-3">Escopo Técnico</h2>
+              {isEditingDoc ? (
+                <textarea 
+                  rows={5} 
+                  value={editScope} 
+                  onChange={(e) => setEditScope(e.target.value)} 
+                  className={`${fieldCls} resize-none`}
+                />
+              ) : (
+                <p className="text-slate-700 font-medium leading-relaxed whitespace-pre-line">{details.scope || "Não detalhado"}</p>
+              )}
+            </div>
+            {!isEditingDoc && activities.length > 0 && (
+              <div className="border-t border-slate-100 pt-5">
+                <h2 className="text-sm font-black text-slate-400 uppercase tracking-widest mb-3">Atividades Inclusas</h2>
+                <ul className="space-y-2">
+                  {activities.map((act: string, i: number) => (
+                    <li key={i} className="flex items-start gap-3 text-slate-700 font-medium text-sm">
+                      <CheckCircle size={16} className="text-[#b07d3b] mt-0.5 shrink-0" />
+                      {act}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+
+          {/* Investment table */}
+          {(items.length > 0 || isEditingDoc) && (
+            <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+              <div className="p-6 border-b border-slate-100 flex items-center justify-between">
+                <h2 className="text-sm font-black text-slate-400 uppercase tracking-widest">Investimento</h2>
+                {isEditingDoc && (
+                  <button 
+                    type="button" 
+                    onClick={addEditItem}
+                    className="text-xs font-bold text-[#b07d3b] hover:text-[#0a192f] flex items-center gap-1 transition-colors cursor-pointer"
+                  >
+                    <Plus size={14} /> Adicionar Item
+                  </button>
+                )}
+              </div>
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="bg-slate-50/50 border-b border-slate-100">
+                    <th className="px-6 py-3 text-left text-xs font-black text-slate-400 uppercase tracking-wider">Descrição</th>
+                    <th className="px-4 py-3 text-center text-xs font-black text-slate-400 uppercase tracking-wider w-24">Qtd</th>
+                    <th className="px-4 py-3 text-center text-xs font-black text-slate-400 uppercase tracking-wider w-24">Un.</th>
+                    <th className="px-4 py-3 text-right text-xs font-black text-slate-400 uppercase tracking-wider w-36">Valor Unit.</th>
+                    <th className="px-6 py-3 text-right text-xs font-black text-slate-400 uppercase tracking-wider w-32">Total</th>
+                    {isEditingDoc && <th className="w-12"></th>}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-50">
+                  {items.map((item: any, i: number) => (
+                    <tr key={i} className="hover:bg-[#fdfbf7] transition-colors">
+                      <td className="px-6 py-3 font-medium text-slate-700">
+                        {isEditingDoc ? (
+                          <input 
+                            type="text" 
+                            value={item.description} 
+                            onChange={(e) => updateEditItem(i, "description", e.target.value)} 
+                            className={fieldCls}
+                          />
+                        ) : (
+                          item.description
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-center text-slate-600">
+                        {isEditingDoc ? (
+                          <input 
+                            type="number" 
+                            min={1} 
+                            value={item.quantity} 
+                            onChange={(e) => updateEditItem(i, "quantity", Number(e.target.value))} 
+                            className="w-full px-2 py-1.5 border border-slate-200 rounded-lg text-xs font-semibold focus:outline-none focus:border-[#b07d3b] bg-white text-center"
+                          />
+                        ) : (
+                          item.quantity
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-center text-slate-500 text-xs font-bold">
+                        {isEditingDoc ? (
+                          <select 
+                            value={item.unit} 
+                            onChange={(e) => updateEditItem(i, "unit", e.target.value)} 
+                            className="w-full px-2 py-1.5 border border-slate-200 rounded-lg text-xs font-semibold focus:outline-none focus:border-[#b07d3b] bg-white"
+                          >
+                            <option>Serv.</option><option>Un.</option><option>Lote</option><option>m²</option><option>m³</option><option>hr</option>
+                          </select>
+                        ) : (
+                          item.unit
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-right text-slate-600">
+                        {isEditingDoc ? (
+                          <input 
+                            type="number" 
+                            min={0} 
+                            step={0.01} 
+                            value={item.unitValue} 
+                            onChange={(e) => updateEditItem(i, "unitValue", Number(e.target.value))} 
+                            className="w-full px-2 py-1.5 border border-slate-200 rounded-lg text-xs font-semibold focus:outline-none focus:border-[#b07d3b] bg-white text-right"
+                          />
+                        ) : (
+                          formatCurrency(item.unitValue || 0)
+                        )}
+                      </td>
+                      <td className="px-6 py-3 text-right font-black text-[#0a192f]">
+                        {formatCurrency(item.total || 0)}
+                      </td>
+                      {isEditingDoc && (
+                        <td className="px-3 py-3 text-center">
+                          {items.length > 1 && (
+                            <button 
+                              type="button" 
+                              onClick={() => removeEditItem(i)} 
+                              className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          )}
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr className="bg-[#0a192f]">
+                    <td colSpan={4} className="px-6 py-4 text-[#d4a373] font-black text-sm uppercase tracking-wider">Valor Total do Investimento</td>
+                    <td className="px-6 py-4 text-right text-[#d4a373] font-black text-lg">{formatCurrency(totalValue)}</td>
+                    {isEditingDoc && <td></td>}
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          )}
+
+          {/* Commercial conditions */}
+          <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+            <h2 className="text-sm font-black text-slate-400 uppercase tracking-widest mb-4">Condições Comerciais</h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              
+              {/* Prazo de Execução */}
+              <div className="bg-[#fdfbf7] p-4 rounded-xl border border-slate-200 flex flex-col justify-between">
+                <p className="text-xs font-black text-slate-400 uppercase tracking-wider mb-2">Prazo de Execução</p>
+                {isEditingDoc ? (
+                  <input 
+                    type="text" 
+                    value={editDeadline} 
+                    onChange={(e) => setEditDeadline(e.target.value)} 
+                    className={fieldCls}
+                  />
+                ) : (
+                  <p className="text-sm font-bold text-[#0a192f] leading-snug">{details.deadline || "Não informado"}</p>
+                )}
+              </div>
+
+              {/* Validade da Proposta */}
+              <div className="bg-[#fdfbf7] p-4 rounded-xl border border-slate-200 flex flex-col justify-between">
+                <p className="text-xs font-black text-slate-400 uppercase tracking-wider mb-2">Validade da Proposta</p>
+                {isEditingDoc ? (
+                  <input 
+                    type="text" 
+                    value={editValidity} 
+                    onChange={(e) => setEditValidity(e.target.value)} 
+                    className={fieldCls}
+                  />
+                ) : (
+                  <p className="text-sm font-bold text-[#0a192f] leading-snug">{details.validity || "30 dias"}</p>
+                )}
+              </div>
+
+              {/* Forma de Pagamento */}
+              <div className="bg-[#fdfbf7] p-4 rounded-xl border border-slate-200 flex flex-col justify-between">
+                <p className="text-xs font-black text-slate-400 uppercase tracking-wider mb-2">Forma de Pagamento</p>
+                {isEditingDoc ? (
+                  <textarea 
+                    rows={2} 
+                    value={editPaymentTerms} 
+                    onChange={(e) => setEditPaymentTerms(e.target.value)} 
+                    className={`${fieldCls} resize-none`}
+                  />
+                ) : (
+                  <p className="text-sm font-bold text-[#0a192f] leading-snug">{details.paymentTerms || "Não informado"}</p>
+                )}
+              </div>
+
+              {/* Observações (Full Width row) */}
+              <div className="md:col-span-3 bg-[#fdfbf7] p-4 rounded-xl border border-slate-200">
+                <p className="text-xs font-black text-slate-400 uppercase tracking-wider mb-2">Observações</p>
+                {isEditingDoc ? (
+                  <textarea 
+                    rows={3} 
+                    value={editObservations} 
+                    onChange={(e) => setEditObservations(e.target.value)} 
+                    className={`${fieldCls} resize-none`}
+                  />
+                ) : (
+                  <p className="text-sm font-bold text-[#0a192f] leading-snug whitespace-pre-line">{details.observations || "Nenhuma observação técnica registrada."}</p>
+                )}
+              </div>
+
+            </div>
+          </div>
+        </>
       )}
-
-      {/* Commercial conditions */}
-      <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
-        <h2 className="text-sm font-black text-slate-400 uppercase tracking-widest mb-4">Condições Comerciais</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          
-          {/* Prazo de Execução */}
-          <div className="bg-[#fdfbf7] p-4 rounded-xl border border-slate-200 flex flex-col justify-between">
-            <p className="text-xs font-black text-slate-400 uppercase tracking-wider mb-2">Prazo de Execução</p>
-            {isEditingDoc ? (
-              <input 
-                type="text" 
-                value={editDeadline} 
-                onChange={(e) => setEditDeadline(e.target.value)} 
-                className={fieldCls}
-              />
-            ) : (
-              <p className="text-sm font-bold text-[#0a192f] leading-snug">{details.deadline || "Não informado"}</p>
-            )}
-          </div>
-
-          {/* Validade da Proposta */}
-          <div className="bg-[#fdfbf7] p-4 rounded-xl border border-slate-200 flex flex-col justify-between">
-            <p className="text-xs font-black text-slate-400 uppercase tracking-wider mb-2">Validade da Proposta</p>
-            {isEditingDoc ? (
-              <input 
-                type="text" 
-                value={editValidity} 
-                onChange={(e) => setEditValidity(e.target.value)} 
-                className={fieldCls}
-              />
-            ) : (
-              <p className="text-sm font-bold text-[#0a192f] leading-snug">{details.validity || "30 dias"}</p>
-            )}
-          </div>
-
-          {/* Forma de Pagamento */}
-          <div className="bg-[#fdfbf7] p-4 rounded-xl border border-slate-200 flex flex-col justify-between">
-            <p className="text-xs font-black text-slate-400 uppercase tracking-wider mb-2">Forma de Pagamento</p>
-            {isEditingDoc ? (
-              <textarea 
-                rows={2} 
-                value={editPaymentTerms} 
-                onChange={(e) => setEditPaymentTerms(e.target.value)} 
-                className={`${fieldCls} resize-none`}
-              />
-            ) : (
-              <p className="text-sm font-bold text-[#0a192f] leading-snug">{details.paymentTerms || "Não informado"}</p>
-            )}
-          </div>
-
-          {/* Observações (Full Width row) */}
-          <div className="md:col-span-3 bg-[#fdfbf7] p-4 rounded-xl border border-slate-200">
-            <p className="text-xs font-black text-slate-400 uppercase tracking-wider mb-2">Observações</p>
-            {isEditingDoc ? (
-              <textarea 
-                rows={3} 
-                value={editObservations} 
-                onChange={(e) => setEditObservations(e.target.value)} 
-                className={`${fieldCls} resize-none`}
-              />
-            ) : (
-              <p className="text-sm font-bold text-[#0a192f] leading-snug whitespace-pre-line">{details.observations || "Nenhuma observação técnica registrada."}</p>
-            )}
-          </div>
-
-        </div>
-      </div>
 
       {/* ===== MODAL DE ENVIO VIA WHATSAPP ===== */}
       {showWhatsAppModal && document && (

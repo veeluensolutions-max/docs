@@ -23,6 +23,7 @@ export default function DocumentsPage() {
   const [sendPdfAnexo, setSendPdfAnexo] = useState(true);
   const [isSendingWhatsApp, setIsSendingWhatsApp] = useState(false);
   const [whatsappStatus, setWhatsappStatus] = useState("OFFLINE");
+  const [showCreateDropdown, setShowCreateDropdown] = useState(false);
 
   const handleOpenSendWhatsAppModal = async (doc: any) => {
     setSelectedDocForWhatsApp(doc);
@@ -155,13 +156,34 @@ export default function DocumentsPage() {
           <h1 className="text-3xl font-black text-[#0a192f] tracking-tight">Documentos</h1>
           <p className="text-slate-500 mt-1 font-medium">{documents.length} documentos gerados no sistema.</p>
         </div>
-        <Link
-          href="/documents/new"
-          className="flex items-center gap-2 px-6 py-3 bg-[#0a192f] text-[#d4a373] font-bold rounded-xl hover:bg-[#13233e] transition-all shadow-lg shadow-[#0a192f]/10 text-sm"
-        >
-          <Plus size={18} />
-          Novo Documento
-        </Link>
+        <div className="relative">
+          <button
+            onClick={() => setShowCreateDropdown(!showCreateDropdown)}
+            className="flex items-center gap-2 px-6 py-3 bg-[#0a192f] text-[#d4a373] font-bold rounded-xl hover:bg-[#13233e] transition-all shadow-lg shadow-[#0a192f]/10 text-sm cursor-pointer"
+          >
+            <Plus size={18} />
+            Novo Documento
+          </button>
+          
+          {showCreateDropdown && (
+            <div className="absolute right-0 mt-2 w-64 bg-white border border-slate-200 rounded-xl shadow-xl z-20 py-2 animate-in fade-in slide-in-from-top-2 duration-150">
+              <Link
+                href="/documents/new"
+                onClick={() => setShowCreateDropdown(false)}
+                className="block px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-[#fdfbf7] hover:text-[#0a192f] transition-all"
+              >
+                📝 Proposta Padrão
+              </Link>
+              <Link
+                href="/documents/new-solar"
+                onClick={() => setShowCreateDropdown(false)}
+                className="block px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-[#fdfbf7] hover:text-[#0a192f] transition-all"
+              >
+                ☀️ Energia Solar / Usina Fotovoltaica
+              </Link>
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="flex items-center gap-3 bg-white px-4 py-3 rounded-xl border border-slate-200 w-full max-w-md shadow-sm">
