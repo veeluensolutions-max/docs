@@ -22,6 +22,9 @@ const getSubnetIPs = () => {
 };
 
 const nextConfig: NextConfig = {
+  turbopack: {
+    root: process.cwd(),
+  },
   allowedDevOrigins: getSubnetIPs(),
   async rewrites() {
     const backendHost = process.env.NEXT_PUBLIC_BACKEND_HOST || "127.0.0.1";
