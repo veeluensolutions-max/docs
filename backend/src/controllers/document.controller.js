@@ -142,13 +142,50 @@ class DocumentController {
         .where({ public_token: token })
         .first();
       if (!doc) return res.status(404).json({ error: 'Documento não encontrado ou link inválido.' });
-      
+
+      // Rastreamento de visualização (incrementa views_count e atualiza last_viewed_at)
+      const previousViews = Number(doc.views_count || 0);
+      const nextViews = previousViews + 1;
+      const lastViewedMs = doc.last_viewed_at ? new Date(doc.last_viewed_at).getTime() : 0;
+      const shouldNotify = !lastViewedMs || (Date.now() - lastViewedMs > 2 * 60 * 1000);
+
+      try {
+        await db('documents')
+          .where({ id: doc.id })
+          .update({
+            views_count: nextViews,
+            last_viewed_at: db.fn.now()
+          });
+
+        if (shouldNotify && doc.client_id) {
+          const notificationService = require('../services/notification.service');
+          await notificationService.createNotification(doc.client_id, {
+            title: 'Proposta Visualizada',
+            message: `O cliente abriu a proposta "${doc.title}" (${nextViews} ${nextViews === 1 ? 'visualização' : 'visualizações'}).`,
+            type: 'document_viewed',
+            reference_id: String(doc.id)
+          });
+
+          if (global.io) {
+            global.io.to(doc.client_id).emit('document_viewed', {
+              id: doc.id,
+              title: doc.title,
+              views_count: nextViews,
+              last_viewed_at: new Date().toISOString()
+            });
+          }
+        }
+      } catch (trackErr) {
+        logger.error('[Document] View tracking error:', trackErr);
+      }
+
       // Retorna apenas campos seguros e necessários para exibição pública
       return res.json({
         id: doc.id,
         title: doc.title,
         content: doc.content,
         status: doc.status,
+        views_count: nextViews,
         signed_at: doc.signed_at,
         signer_name: doc.signer_name,
         signer_email: doc.signer_email,

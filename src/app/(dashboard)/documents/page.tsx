@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Plus, Search, FileText, Download, Eye, AlertCircle, Edit3, MessageCircle } from "lucide-react";
+import { Plus, Search, FileText, Download, Eye, AlertCircle, Edit3, MessageCircle, Copy } from "lucide-react";
 import { PDFDownloadLink } from "@react-pdf/renderer";
 import { VeeluenPDFDocument } from "@/components/pdf/VeeluenPDFDocument";
 import { motion } from "framer-motion";
@@ -24,6 +24,87 @@ export default function DocumentsPage() {
   const [isSendingWhatsApp, setIsSendingWhatsApp] = useState(false);
   const [whatsappStatus, setWhatsappStatus] = useState("OFFLINE");
   const [showCreateDropdown, setShowCreateDropdown] = useState(false);
+  const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
+
+  const parseValidityDays = (validityStr?: string): number => {
+    if (!validityStr) return 15;
+    const match = String(validityStr).match(/\d+/);
+    return match ? parseInt(match[0], 10) : 15;
+  };
+
+  const getValidityBadge = (doc: any) => {
+    if (doc.status === "Aprovada" || doc.status === "Aceito") return null;
+    if (!doc.created_at) return null;
+    const validityDays = parseValidityDays(doc.details?.validity);
+    const createdMs = new Date(doc.created_at).getTime();
+    if (isNaN(createdMs)) return null;
+    const expiresMs = createdMs + validityDays * 24 * 60 * 60 * 1000;
+    const diffDays = Math.ceil((expiresMs - Date.now()) / (1000 * 60 * 60 * 24));
+
+    if (diffDays < 0) {
+      const overdue = Math.abs(diffDays);
+      return (
+        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-red-700 bg-red-50 border border-red-200 px-2 py-0.5 rounded-full">
+          Vencida há {overdue} {overdue === 1 ? "dia" : "dias"}
+        </span>
+      );
+    }
+    if (diffDays <= 3) {
+      return (
+        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
+          {diffDays === 0 ? "Vence hoje" : `Vence em ${diffDays} ${diffDays === 1 ? "dia" : "dias"}`}
+        </span>
+      );
+    }
+    return null;
+  };
+
+  const handleDuplicateDoc = async (doc: any) => {
+    setDuplicatingId(doc.id);
+    try {
+      const currentVersion = Number(doc.version || 1);
+      const nextVersion = currentVersion + 1;
+      const baseTitle = String(doc.title || "Proposta").replace(/\s*\(v\d+\)\s*$/i, "").replace(/\s*\(Cópia\)\s*$/i, "").trim();
+      const copyTitle = `${baseTitle} (v${nextVersion})`;
+      const todayStr = new Date().toLocaleDateString("pt-BR");
+      const clonedPayload = {
+        ...doc,
+        id: "",
+        title: copyTitle,
+        version: nextVersion,
+        date: todayStr,
+        status: "Rascunho",
+        views_count: 0,
+        last_viewed_at: null,
+        details: doc.details
+          ? { ...doc.details, title: copyTitle, status: "Rascunho" }
+          : { title: copyTitle, items: [] },
+      };
+
+      const created = await apiFetch<any>("/v1/documents", {
+        method: "POST",
+        bodyData: {
+          title: copyTitle,
+          content: JSON.stringify(clonedPayload),
+          status: "Rascunho",
+        },
+      });
+
+      const newDoc = {
+        ...clonedPayload,
+        id: String(created.id),
+        public_token: created.public_token,
+        created_at: created.created_at || new Date().toISOString(),
+        views_count: 0,
+        last_viewed_at: null,
+      };
+      setDocuments((prev) => [newDoc, ...prev]);
+    } catch (err: any) {
+      alert(err?.message || "Erro ao criar nova revisão da proposta.");
+    } finally {
+      setDuplicatingId(null);
+    }
+  };
 
   const handleOpenSendWhatsAppModal = async (doc: any) => {
     setSelectedDocForWhatsApp(doc);
@@ -96,10 +177,20 @@ export default function DocumentsPage() {
             return {
               ...parsed,
               id: String(item.id),
+              public_token: item.public_token,
+              created_at: item.created_at || null,
+              version: Number(parsed.version || 1),
+              views_count: Number(item.views_count || 0),
+              last_viewed_at: item.last_viewed_at || null,
             };
           } catch (e) {
             return {
               id: String(item.id),
+              public_token: item.public_token,
+              created_at: item.created_at || null,
+              version: 1,
+              views_count: Number(item.views_count || 0),
+              last_viewed_at: item.last_viewed_at || null,
               title: item.title,
               client: "Desconhecido",
               type: "Orçamento",
@@ -238,9 +329,30 @@ export default function DocumentsPage() {
                   <span className="text-slate-600 font-semibold">{doc.date}</span>
                 </td>
                 <td className="px-6 py-4">
-                  <span className={`px-3 py-1.5 rounded-full text-xs font-bold ${statusColors[doc.status]}`}>
-                    {doc.status}
-                  </span>
+                  <div className="flex flex-col items-start gap-1.5">
+                    <div className="flex items-center gap-1.5">
+                      <span className={`px-3 py-1.5 rounded-full text-xs font-bold ${statusColors[doc.status]}`}>
+                        {doc.status}
+                      </span>
+                      <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200">
+                        v{doc.version || 1}
+                      </span>
+                    </div>
+                    {getValidityBadge(doc)}
+                    {doc.views_count > 0 && (
+                      <span
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full"
+                        title={
+                          doc.last_viewed_at
+                            ? `Última visualização: ${new Date(doc.last_viewed_at).toLocaleString("pt-BR")}`
+                            : "Visualizada pelo cliente"
+                        }
+                      >
+                        <Eye size={11} />
+                        {doc.views_count} {doc.views_count === 1 ? "visualização" : "visualizações"}
+                      </span>
+                    )}
+                  </div>
                 </td>
                 <td className="px-6 py-4">
                   <div className="flex items-center gap-2">
@@ -260,6 +372,14 @@ export default function DocumentsPage() {
                         <Edit3 size={16} />
                       </Link>
                     )}
+                    <button 
+                      onClick={() => handleDuplicateDoc(doc)}
+                      disabled={duplicatingId === doc.id}
+                      className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all disabled:opacity-50 cursor-pointer" 
+                      title="Criar Nova Revisão (v2, v3...)"
+                    >
+                      <Copy size={16} />
+                    </button>
                     <button 
                       onClick={() => handleOpenSendWhatsAppModal(doc)}
                       className="p-2 text-slate-400 hover:text-green-600 hover:bg-slate-50 rounded-lg transition-all" 

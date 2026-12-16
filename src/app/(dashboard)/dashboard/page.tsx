@@ -2,10 +2,11 @@
 
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { FileText, Users, CheckCircle, Clock, ArrowUpRight, Plus, AlertCircle, Sun, Edit3 } from "lucide-react";
+import { FileText, Users, CheckCircle, Clock, ArrowUpRight, Plus, AlertCircle, Sun, Edit3, MessageCircle, Eye } from "lucide-react";
 import LinkNext from "next/link";
 import { apiFetch } from "@/lib/api";
 import { documentTemplates } from "@/app/(dashboard)/documents/templates";
+import { WhatsAppSendModal } from "@/components/documents/WhatsAppSendModal";
 
 const statusColors: Record<string, string> = {
   "Aprovada": "bg-emerald-50 text-emerald-700 border border-emerald-200",
@@ -22,6 +23,7 @@ export default function DashboardPage() {
   const [error, setError] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
   const [isApproving, setIsApproving] = useState<Record<string, boolean>>({});
+  const [followUpDoc, setFollowUpDoc] = useState<any | null>(null);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -45,11 +47,19 @@ export default function DashboardPage() {
             return {
               ...parsed,
               id: String(item.id),
+              public_token: item.public_token,
+              views_count: Number(item.views_count || 0),
+              last_viewed_at: item.last_viewed_at || null,
+              created_at: item.created_at || null,
               created_by: item.client_id
             };
           } catch (e) {
             return {
               id: String(item.id),
+              public_token: item.public_token,
+              views_count: Number(item.views_count || 0),
+              last_viewed_at: item.last_viewed_at || null,
+              created_at: item.created_at || null,
               title: item.title,
               client: "Desconhecido",
               type: "Orçamento",
@@ -552,24 +562,90 @@ export default function DashboardPage() {
 
             </div>
             
-            <Card className="col-span-1 border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl bg-white h-fit">
-              <CardHeader className="border-b border-slate-100 pb-4">
-                <CardTitle className="text-lg font-bold text-[#0a192f]">Ações Rápidas</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4 pt-6">
-                <LinkNext href="/documents/new" className="w-full flex items-center justify-center gap-2 py-3.5 bg-[#0a192f] text-[#d4a373] font-bold rounded-xl hover:bg-[#13233e] transition-all shadow-lg shadow-[#0a192f]/10">
-                  <FileText size={18} />
-                  Nova Proposta
-                </LinkNext>
-                <LinkNext href="/clients/new" className="w-full flex items-center justify-center gap-2 py-3.5 bg-white text-[#0a192f] border-2 border-slate-200 font-bold rounded-xl hover:border-[#0a192f] hover:bg-slate-50 transition-all">
-                  <Users size={18} />
-                  Novo Cliente
-                </LinkNext>
-              </CardContent>
-            </Card>
+            <div className="col-span-1 space-y-6">
+              <Card className="border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl bg-white h-fit">
+                <CardHeader className="border-b border-slate-100 pb-4">
+                  <CardTitle className="text-lg font-bold text-[#0a192f]">Ações Rápidas</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4 pt-6">
+                  <LinkNext href="/documents/new" className="w-full flex items-center justify-center gap-2 py-3.5 bg-[#0a192f] text-[#d4a373] font-bold rounded-xl hover:bg-[#13233e] transition-all shadow-lg shadow-[#0a192f]/10">
+                    <FileText size={18} />
+                    Nova Proposta
+                  </LinkNext>
+                  <LinkNext href="/clients/new" className="w-full flex items-center justify-center gap-2 py-3.5 bg-white text-[#0a192f] border-2 border-slate-200 font-bold rounded-xl hover:border-[#0a192f] hover:bg-slate-50 transition-all">
+                    <Users size={18} />
+                    Novo Cliente
+                  </LinkNext>
+                </CardContent>
+              </Card>
+
+              {/* Card de Follow-up de Propostas Abertas */}
+              <Card className="border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl bg-white h-fit">
+                <CardHeader className="border-b border-slate-100 pb-4 flex flex-row items-center justify-between">
+                  <CardTitle className="text-base font-bold text-[#0a192f] flex items-center gap-2">
+                    <Clock size={18} className="text-amber-500" />
+                    Follow-up em Aberto
+                  </CardTitle>
+                  <span className="text-xs font-black px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                    {documents.filter(d => d.status === "Enviada" || d.status === "Em Análise").length}
+                  </span>
+                </CardHeader>
+                <CardContent className="pt-4 space-y-3">
+                  {documents.filter(d => d.status === "Enviada" || d.status === "Em Análise").length === 0 ? (
+                    <p className="text-xs text-slate-400 text-center py-4 font-medium">
+                      Nenhuma proposta aguardando follow-up no momento.
+                    </p>
+                  ) : (
+                    documents
+                      .filter(d => d.status === "Enviada" || d.status === "Em Análise")
+                      .slice(0, 5)
+                      .map((doc) => {
+                        const createdMs = doc.created_at ? new Date(doc.created_at).getTime() : Date.now();
+                        const daysOpen = Math.max(0, Math.floor((Date.now() - createdMs) / (1000 * 60 * 60 * 24)));
+                        return (
+                          <div
+                            key={doc.id}
+                            className="p-3.5 rounded-xl border border-slate-100 bg-[#fdfbf7] space-y-2.5"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="text-xs font-extrabold text-[#0a192f] truncate">
+                                  {doc.title}
+                                </p>
+                                <p className="text-[11px] text-slate-500 truncate">
+                                  {doc.client} · {daysOpen === 0 ? "enviada hoje" : `há ${daysOpen} ${daysOpen === 1 ? "dia" : "dias"}`}
+                                </p>
+                              </div>
+                              {doc.views_count > 0 && (
+                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-full shrink-0">
+                                  <Eye size={10} />
+                                  {doc.views_count}
+                                </span>
+                              )}
+                            </div>
+                            <button
+                              onClick={() => setFollowUpDoc(doc)}
+                              className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition-all cursor-pointer"
+                            >
+                              <MessageCircle size={13} />
+                              Fazer Follow-up WhatsApp
+                            </button>
+                          </div>
+                        );
+                      })
+                  )}
+                </CardContent>
+              </Card>
+            </div>
           </div>
         </>
       )}
+
+      <WhatsAppSendModal
+        isOpen={!!followUpDoc}
+        onClose={() => setFollowUpDoc(null)}
+        documentData={followUpDoc}
+      />
     </div>
   );
 }

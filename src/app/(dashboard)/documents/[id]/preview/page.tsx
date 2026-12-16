@@ -3,9 +3,10 @@
 import dynamic from "next/dynamic";
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { ArrowLeft, Download, Printer } from "lucide-react";
+import { ArrowLeft, Download, Printer, MessageCircle } from "lucide-react";
 import { useParams } from "next/navigation";
 import { apiFetch } from "@/lib/api";
+import { WhatsAppSendModal } from "@/components/documents/WhatsAppSendModal";
 
 // Dynamically import PDF components (client‑only to avoid SSR issues)
 const BlobProvider = dynamic(
@@ -28,6 +29,7 @@ export default function DocumentPreviewPage() {
   const [documentData, setDocumentData] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [showWhatsAppModal, setShowWhatsAppModal] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -122,7 +124,15 @@ export default function DocumentPreviewPage() {
 
         <div className="flex items-center gap-3">
           <button
-            className="flex items-center gap-2 px-4 py-2 text-sm font-bold text-slate-600 hover:text-[#0a192f] border border-slate-200 rounded-xl hover:bg-slate-50 transition-all"
+            className="flex items-center gap-2 px-4 py-2 text-sm font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl hover:bg-emerald-100 transition-all cursor-pointer"
+            onClick={() => setShowWhatsAppModal(true)}
+          >
+            <MessageCircle size={16} />
+            Enviar por WhatsApp
+          </button>
+
+          <button
+            className="flex items-center gap-2 px-4 py-2 text-sm font-bold text-slate-600 hover:text-[#0a192f] border border-slate-200 rounded-xl hover:bg-slate-50 transition-all cursor-pointer"
             onClick={() => window.print()}
           >
             <Printer size={16} />
@@ -183,6 +193,11 @@ export default function DocumentPreviewPage() {
           </div>
         )}
       </div>
+      <WhatsAppSendModal
+        isOpen={showWhatsAppModal}
+        onClose={() => setShowWhatsAppModal(false)}
+        documentData={documentData}
+      />
     </div>
   );
 }

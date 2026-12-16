@@ -351,8 +351,8 @@ export default function SolarCalculationDetailPage() {
       // Update UI state
       setCalc((prev: any) => prev ? { ...prev, status: "Aprovado" } : prev);
       
-      // Redirect to the new document page
-      router.push(`/documents/${createdDoc.id}`);
+      // Redirect directly to the PDF preview page (with 1-click WhatsApp send ready)
+      router.push(`/documents/${createdDoc.id}/preview`);
     } catch (err: any) {
       alert("Erro ao aprovar e gerar proposta: " + err.message);
     } finally {
@@ -454,19 +454,23 @@ export default function SolarCalculationDetailPage() {
                     Editar Cálculo
                   </button>
                   
-                  {calc.status !== "Aprovado" && (
-                    <button 
-                      onClick={handleApproveAndGenerate}
-                      disabled={isApproving}
-                      className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition-all text-xs cursor-pointer disabled:opacity-75"
-                    >
-                      {isApproving ? (
-                        <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      ) : (
-                        "✓ Aprovar e Gerar Proposta"
-                      )}
-                    </button>
-                  )}
+                  <button 
+                    onClick={handleApproveAndGenerate}
+                    disabled={isApproving}
+                    className={`flex items-center gap-1.5 px-4 py-2 font-bold rounded-xl transition-all text-xs cursor-pointer disabled:opacity-75 ${
+                      calc.status !== "Aprovado"
+                        ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+                        : "bg-[#0a192f] hover:bg-[#13233e] text-[#d4a373]"
+                    }`}
+                  >
+                    {isApproving ? (
+                      <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    ) : calc.status !== "Aprovado" ? (
+                      "✓ Aprovar e Gerar Proposta"
+                    ) : (
+                      "Gerar Nova Proposta"
+                    )}
+                  </button>
                 </>
               )
             )}
