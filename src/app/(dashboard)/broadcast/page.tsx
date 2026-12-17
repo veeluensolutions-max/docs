@@ -244,6 +244,22 @@ export default function BroadcastPage() {
   };
 
   const isConnected = whatsappStatus === "CONNECTED";
+  const formatStatusLabel = (st: string) => {
+    switch (st) {
+      case "STARTING":
+      case "INITIALIZING":
+        return "Inicializando...";
+      case "QR_READY":
+        return "Aguardando QR Code";
+      case "CHECKING":
+        return "Verificando...";
+      case "OFFLINE":
+      case "DISCONNECTED":
+        return "Desconectado";
+      default:
+        return st;
+    }
+  };
   const progressPercent =
     campaign.total > 0
       ? Math.min(100, Math.round(((campaign.stats.sent + campaign.stats.failed) / campaign.total) * 100))
@@ -273,7 +289,7 @@ export default function BroadcastPage() {
           ) : (
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                <WifiOff size={14} /> {whatsappStatus}
+                <WifiOff size={14} /> {formatStatusLabel(whatsappStatus)}
               </span>
               <Link
                 href="/whatsapp"

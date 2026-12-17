@@ -38,6 +38,7 @@ export function Header() {
     switch (notif.type) {
       case 'document_signed':
       case 'document_created':
+      case 'document_viewed':
         router.push(`/documents/${notif.reference_id}`);
         break;
       case 'budget_created':
