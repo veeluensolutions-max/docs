@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Plus, Users, Shield, ShieldAlert, Key, Mail, Trash2, AlertCircle, RefreshCw } from "lucide-react";
+import { Plus, Users, Shield, ShieldAlert, Key, Mail, Trash2, AlertCircle, RefreshCw, Edit3, X } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useRouter } from "next/navigation";
 import { useNotifications } from "@/components/notifications/NotificationContext";
@@ -23,6 +23,66 @@ export default function AdminPage() {
   const [isCreating, setIsCreating] = useState(false);
   const [createError, setCreateError] = useState("");
   const [createSuccess, setCreateSuccess] = useState("");
+
+  // Edit user modal state
+  const [editingUser, setEditingUser] = useState<any | null>(null);
+  const [editRole, setEditRole] = useState("user");
+  const [editPassword, setEditPassword] = useState("");
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [editError, setEditError] = useState("");
+  const [editSuccess, setEditSuccess] = useState("");
+
+  const handleOpenEdit = (user: any) => {
+    setEditingUser(user);
+    setEditRole(user.role || "user");
+    setEditPassword("");
+    setEditError("");
+    setEditSuccess("");
+  };
+
+  const handleUpdateUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingUser) return;
+
+    setIsUpdating(true);
+    setEditError("");
+    setEditSuccess("");
+
+    try {
+      const payload: { role?: string; password?: string } = {};
+      if (editingUser.email !== "admin@veeluen.ai") {
+        payload.role = editRole;
+      }
+      if (editPassword.trim()) {
+        payload.password = editPassword.trim();
+      }
+
+      if (!payload.role && !payload.password) {
+        setEditError("Informe uma nova senha para atualizar.");
+        setIsUpdating(false);
+        return;
+      }
+
+      await apiFetch(`/api/admin/users/${editingUser.id}`, {
+        method: "PUT",
+        bodyData: payload,
+      });
+
+      setEditSuccess("Funcionário atualizado com sucesso!");
+      setUsers((prev) =>
+        prev.map((u) =>
+          u.id === editingUser.id ? { ...u, role: payload.role || u.role } : u
+        )
+      );
+      setTimeout(() => {
+        setEditingUser(null);
+      }, 900);
+    } catch (err: any) {
+      setEditError(err?.message || "Erro ao atualizar funcionário.");
+    } finally {
+      setIsUpdating(false);
+    }
+  };
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -167,6 +227,7 @@ export default function AdminPage() {
                 <tr className="border-b border-slate-100 bg-slate-50/50">
                   <th className="px-6 py-4 text-left text-xs font-black text-slate-400 uppercase tracking-wider">E-mail</th>
                   <th className="px-6 py-4 text-left text-xs font-black text-slate-400 uppercase tracking-wider">Cargo</th>
+                  <th className="px-6 py-4 text-left text-xs font-black text-slate-400 uppercase tracking-wider">Desempenho</th>
                   <th className="px-6 py-4 text-left text-xs font-black text-slate-400 uppercase tracking-wider">WhatsApp</th>
                   <th className="px-6 py-4 text-right text-xs font-black text-slate-400 uppercase tracking-wider">Ações</th>
                 </tr>
@@ -174,14 +235,14 @@ export default function AdminPage() {
               <tbody className="divide-y divide-slate-50">
                 {isLoading ? (
                   <tr>
-                    <td colSpan={4} className="py-16 text-center text-slate-400 font-medium">
+                    <td colSpan={5} className="py-16 text-center text-slate-400 font-medium">
                       <div className="w-6 h-6 border-2 border-[#0a192f] border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
                       Carregando funcionários...
                     </td>
                   </tr>
                 ) : users.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="py-16 text-center text-slate-400 font-medium">
+                    <td colSpan={5} className="py-16 text-center text-slate-400 font-medium">
                       <Users className="mx-auto h-8 w-8 text-slate-300 mb-3" />
                       Nenhum funcionário cadastrado.
                     </td>
@@ -208,6 +269,16 @@ export default function AdminPage() {
                         </span>
                       </td>
                       <td className="px-6 py-4">
+                        <div className="flex flex-col gap-0.5">
+                          <span className="text-xs font-extrabold text-[#0a192f]">
+                            {u.proposalsCount || 0} {(u.proposalsCount || 0) === 1 ? 'proposta' : 'propostas'}
+                          </span>
+                          <span className="text-[11px] font-bold text-emerald-600">
+                            {u.approvedCount || 0} {(u.approvedCount || 0) === 1 ? 'aprovada' : 'aprovadas'}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
                         <span className={`inline-block w-2 h-2 rounded-full mr-2 ${
                           u.whatsappStatus === 'CONNECTED' 
                             ? 'bg-emerald-500' 
@@ -220,17 +291,26 @@ export default function AdminPage() {
                         </span>
                       </td>
                       <td className="px-6 py-4 text-right">
-                        {u.email !== 'admin@veeluen.ai' ? (
+                        <div className="inline-flex items-center justify-end gap-1">
                           <button
-                            onClick={() => handleDeleteUser(u.id, u.email)}
-                            className="p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
-                            title="Remover Funcionário"
+                            onClick={() => handleOpenEdit(u)}
+                            className="p-2 text-slate-400 hover:text-[#0a192f] hover:bg-slate-100 rounded-lg transition-all cursor-pointer"
+                            title="Editar cargo ou resetar senha"
                           >
-                            <Trash2 size={16} />
+                            <Edit3 size={16} />
                           </button>
-                        ) : (
-                          <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider pr-2">Master</span>
-                        )}
+                          {u.email !== 'admin@veeluen.ai' ? (
+                            <button
+                              onClick={() => handleDeleteUser(u.id, u.email)}
+                              className="p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all cursor-pointer"
+                              title="Remover Funcionário"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          ) : (
+                            <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider px-2">Master</span>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -329,6 +409,88 @@ export default function AdminPage() {
         </div>
 
       </div>
+
+      {/* Edit User Modal */}
+      {editingUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0a192f]/60 backdrop-blur-sm p-4">
+          <div className="bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/70">
+              <div>
+                <h3 className="font-black text-[#0a192f] text-base">Editar Funcionário</h3>
+                <p className="text-xs text-slate-500">{editingUser.email}</p>
+              </div>
+              <button
+                onClick={() => setEditingUser(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleUpdateUser} className="p-6 space-y-4">
+              {editError && (
+                <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs font-semibold flex items-center gap-2">
+                  <AlertCircle size={14} className="shrink-0" />
+                  <span>{editError}</span>
+                </div>
+              )}
+              {editSuccess && (
+                <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl text-xs font-semibold">
+                  {editSuccess}
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-[#0a192f] block">Cargo / Nível de Acesso</label>
+                <select
+                  value={editRole}
+                  onChange={(e) => setEditRole(e.target.value)}
+                  disabled={editingUser.email === "admin@veeluen.ai"}
+                  className="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-[#b07d3b] bg-white disabled:bg-slate-100 disabled:text-slate-400"
+                >
+                  <option value="user">Vendedora (Apenas gera propostas)</option>
+                  <option value="admin">Administrador (Pode editar, excluir e aprovar)</option>
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-[#0a192f] block">
+                  Nova Senha (deixe em branco para manter a atual)
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                    <Key size={14} />
+                  </div>
+                  <input
+                    type="password"
+                    value={editPassword}
+                    onChange={(e) => setEditPassword(e.target.value)}
+                    placeholder="Digite a nova senha..."
+                    className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-[#b07d3b] bg-white"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingUser(null)}
+                  className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={isUpdating}
+                  className="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#0a192f] text-[#d4a373] hover:bg-[#13233e] disabled:opacity-50 cursor-pointer"
+                >
+                  {isUpdating ? "Salvando..." : "Salvar Alterações"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

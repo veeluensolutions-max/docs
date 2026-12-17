@@ -4,21 +4,38 @@ const whatsappService = require('../services/whatsapp.service');
 const bcrypt = require('bcryptjs');
 
 class AdminController {
-    // Lista todos os usuários cadastrados e anexa seus respectivos status de WhatsApp
+    // Lista todos os usuários cadastrados e anexa seus respectivos status de WhatsApp e métricas de propostas
     async getUsers(req, res) {
         try {
             logger.info('[ADMIN] Tentando buscar usuários do banco...');
-            const users = await db('users').select('id', 'email', 'role');
+            const [users, docs] = await Promise.all([
+                db('users').select('id', 'email', 'role'),
+                db('documents').select('client_id', 'status')
+            ]);
+
+            const metricsByUser = new Map();
+            for (const doc of docs) {
+                if (!doc.client_id) continue;
+                const curr = metricsByUser.get(doc.client_id) || { total: 0, approved: 0 };
+                curr.total += 1;
+                if (doc.status === 'Aprovada' || doc.status === 'Aceito' || doc.status === 'Aprovado') {
+                    curr.approved += 1;
+                }
+                metricsByUser.set(doc.client_id, curr);
+            }
             
-            // Mapeia e junta o estado em tempo real da conexão de bot do WhatsApp
+            // Mapeia e junta o estado em tempo real da conexão de bot do WhatsApp + métricas
             const usersWithStatus = users.map(u => {
                 const state = whatsappService.getStatus(u.email);
+                const metrics = metricsByUser.get(u.email) || { total: 0, approved: 0 };
                 return { 
                     id: u.id,
                     email: u.email,
                     role: u.role || 'user',
                     created_at: new Date().toISOString(),
-                    whatsappStatus: state ? state.status : 'OFFLINE' 
+                    whatsappStatus: state ? state.status : 'OFFLINE',
+                    proposalsCount: metrics.total,
+                    approvedCount: metrics.approved
                 };
             });
             
@@ -57,6 +74,42 @@ class AdminController {
         } catch (error) {
             logger.error('[ADMIN ERROR] Erro ao criar usuário:', error);
             res.status(500).json({ error: 'Erro interno ao criar usuário' });
+        }
+    }
+
+    // Atualiza cargo e/ou reseta a senha de um usuário existente
+    async updateUser(req, res) {
+        const { id } = req.params;
+        const { role, password } = req.body;
+
+        if (!role && (!password || password.trim() === '')) {
+            return res.status(400).json({ error: 'Informe um novo cargo ou uma nova senha.' });
+        }
+
+        try {
+            const user = await db('users').where({ id }).first();
+            if (!user) {
+                return res.status(404).json({ error: 'Usuário não encontrado.' });
+            }
+
+            const updates = {};
+            if (role) {
+                if (user.email === 'admin@veeluen.ai' && role !== 'admin') {
+                    return res.status(403).json({ error: 'Não é possível remover o cargo de administrador da conta master.' });
+                }
+                updates.role = role;
+            }
+
+            if (password && password.trim() !== '') {
+                updates.password = await bcrypt.hash(password.trim(), 10);
+            }
+
+            await db('users').where({ id }).update(updates);
+            logger.info(`[ADMIN] Usuário ${user.email} atualizado com sucesso.`);
+            res.json({ status: 'ok', message: 'Usuário atualizado com sucesso', role: updates.role || user.role });
+        } catch (error) {
+            logger.error('[ADMIN ERROR] Erro ao atualizar usuário:', error);
+            res.status(500).json({ error: 'Erro interno ao atualizar usuário' });
         }
     }
 
