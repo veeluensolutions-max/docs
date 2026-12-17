@@ -74,11 +74,12 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
     // Load initial notifications
     fetchNotifications();
 
-    // Determine backend host/port dynamically
+    // Determine backend URL dynamically (supports full HTTPS URL in production via NEXT_PUBLIC_BACKEND_URL)
+    const envBackendUrl = process.env.NEXT_PUBLIC_BACKEND_URL?.replace(/\/$/, "");
     const host = process.env.NEXT_PUBLIC_BACKEND_HOST || window.location.hostname;
     const port = process.env.NEXT_PUBLIC_BACKEND_PORT || "3001";
     const activeHost = (host === "127.0.0.1" || host === "localhost") ? window.location.hostname : host;
-    const socketUrl = `http://${activeHost}:${port}`;
+    const socketUrl = envBackendUrl || `http://${activeHost}:${port}`;
 
     console.log(`Connecting to notification socket at: ${socketUrl} for client: ${clientId}`);
 

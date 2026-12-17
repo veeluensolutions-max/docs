@@ -1,6 +1,8 @@
 // src/lib/api.ts
 
-export const BACKEND_URL = typeof window !== "undefined"
+export const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL
+  ? process.env.NEXT_PUBLIC_BACKEND_URL.replace(/\/$/, "")
+  : typeof window !== "undefined"
   ? `http://${process.env.NEXT_PUBLIC_BACKEND_HOST || "localhost"}:${process.env.NEXT_PUBLIC_BACKEND_PORT || "3001"}`
   : `http://${process.env.NEXT_PUBLIC_BACKEND_HOST || "127.0.0.1"}:${process.env.NEXT_PUBLIC_BACKEND_PORT || "3001"}`;
 
