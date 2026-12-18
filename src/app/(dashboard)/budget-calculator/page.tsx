@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Sun, Droplet, Leaf, Truck, ShieldAlert, Award } from "lucide-react";
+import { Sun, Droplet, Leaf, Truck, ShieldAlert, Award, Thermometer } from "lucide-react";
 
 const services = [
   {
@@ -11,6 +11,15 @@ const services = [
     icon: Sun,
     active: true,
     href: "/budget-calculator/solar",
+    tag: "Ativo",
+  },
+  {
+    id: "noise-heat",
+    name: "Ruído e Calor (SST)",
+    description: "Engenharia de custos, dosimetria (NHO 01), calor IBUTG (NHO 06), cenários logísticos e formação de preço multiempresa.",
+    icon: Thermometer,
+    active: true,
+    href: "/budget-calculator/noise-heat",
     tag: "Ativo",
   },
   {
