@@ -16,12 +16,14 @@ import {
 import { useTheme } from '@/components/theme/ThemeContext';
 import { useState, useEffect } from 'react';
 import { useNotifications } from '@/components/notifications/NotificationContext';
+import { useCompany } from '@/components/company/CompanyContext';
 import { useRouter } from 'next/navigation';
 
 export function Header() {
   const router = useRouter();
   const { theme, toggleTheme } = useTheme();
   const { notifications, unreadCount, loading, markAsRead, markAllAsRead } = useNotifications();
+  const { companies, activeCompany, setActiveCompanyBySlug } = useCompany();
   const [isOpen, setIsOpen] = useState(false);
   
   const [email, setEmail] = useState("visitante@veeluen.ai");
@@ -114,14 +116,38 @@ export function Header() {
   };
 
   return (
-    <header className="h-20 glass-card border-b border-slate-200 flex items-center justify-between px-8 shrink-0">
-      <div className="flex items-center gap-3 text-slate-400 w-1/3 bg-slate-50 px-4 py-2.5 rounded-xl border border-slate-100 focus-within:border-[#b07d3b]/30 focus-within:ring-2 focus-within:ring-[#b07d3b]/10 transition-all">
+    <header className="h-20 glass-card border-b border-slate-200 flex items-center justify-between gap-4 px-8 shrink-0">
+      <div className="flex items-center gap-3 text-slate-400 w-72 bg-slate-50 px-4 py-2.5 rounded-xl border border-slate-100 focus-within:border-[#b07d3b]/30 focus-within:ring-2 focus-within:ring-[#b07d3b]/10 transition-all">
         <Search size={18} />
         <input 
           type="text" 
           placeholder="Buscar clientes, propostas ou relatórios..." 
           className="w-full bg-transparent border-none focus:outline-none text-sm font-medium text-slate-700 placeholder:text-slate-400"
         />
+      </div>
+
+      {/* Seletor Global de Empresa no Topo */}
+      <div className="flex items-center bg-slate-100/90 p-1 rounded-full border border-slate-200/80 shadow-inner">
+        {companies.map((comp) => {
+          const isActive = activeCompany.slug === comp.slug;
+          const isExcelencia = comp.slug === "excelencia-ambiental";
+          return (
+            <button
+              key={comp.slug}
+              type="button"
+              onClick={() => setActiveCompanyBySlug(comp.slug)}
+              className={`px-4 py-1.5 rounded-full text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
+                isActive
+                  ? isExcelencia
+                    ? "bg-[#0f3d2e] text-emerald-300 shadow-sm"
+                    : "bg-[#0a192f] text-[#d4a373] shadow-sm"
+                  : "text-slate-500 hover:text-slate-800"
+              }`}
+            >
+              {comp.name}
+            </button>
+          );
+        })}
       </div>
       <div className="flex items-center gap-6">
         <div className="relative notification-container">

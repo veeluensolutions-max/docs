@@ -19,6 +19,7 @@ import {
   Percent,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
+import { useCompany } from "@/components/company/CompanyContext";
 
 interface Company {
   id: number;
@@ -89,10 +90,11 @@ const BOBS_PILOT_ITEMS: CostItem[] = [
 
 export default function NoiseHeatCalculatorPage() {
   const router = useRouter();
+  const { companies: globalCompanies, activeCompany, setActiveCompanyBySlug, refreshCompanies } = useCompany();
 
-  // Empresas
-  const [companies, setCompanies] = useState<Company[]>([]);
-  const [selectedCompanyId, setSelectedCompanyId] = useState<number>(1);
+  // Empresas sincronizadas com o seletor global do topo
+  const companies = globalCompanies;
+  const selectedCompanyId = activeCompany.id;
 
   // Cliente & Dimensionamento
   const [customerName, setCustomerName] = useState("");
@@ -126,47 +128,16 @@ export default function NoiseHeatCalculatorPage() {
   const [isGeneratingProposal, setIsGeneratingProposal] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
-  // Carrega empresas do Supabase
+  // Sincroniza alíquota com a empresa ativa no topo do sistema
   useEffect(() => {
-    apiFetch<Company[]>("/v1/noise-heat/companies")
-      .then((data) => {
-        if (Array.isArray(data) && data.length > 0) {
-          setCompanies(data);
-          setSelectedCompanyId(data[0].id);
-          setTaxRatePct(Math.round(Number(data[0].default_tax_rate || 0.28) * 10000) / 100);
-          setVariableRatePct(Math.round(Number(data[0].default_variable_rate || 0) * 10000) / 100);
-        }
-      })
-      .catch(() => {
-        setCompanies([
-          {
-            id: 1,
-            slug: "veeluen-solutions",
-            name: "Veeluen Solutions",
-            default_tax_rate: 0.28,
-            default_variable_rate: 0,
-            primary_color: "#0a192f",
-            accent_color: "#d4a373",
-          },
-          {
-            id: 2,
-            slug: "excelencia-ambiental",
-            name: "Excelência Ambiental",
-            default_tax_rate: 0.28,
-            default_variable_rate: 0,
-            primary_color: "#0f3d2e",
-            accent_color: "#10b981",
-          },
-        ]);
-      });
-  }, []);
+    setTaxRatePct(Math.round(Number(activeCompany.default_tax_rate || 0.28) * 10000) / 100);
+    setVariableRatePct(Math.round(Number(activeCompany.default_variable_rate || 0) * 10000) / 100);
+  }, [activeCompany]);
 
-  const selectedCompany = companies.find((c) => c.id === selectedCompanyId) || companies[0];
+  const selectedCompany = activeCompany;
 
   const handleSelectCompany = (company: Company) => {
-    setSelectedCompanyId(company.id);
-    setTaxRatePct(Math.round(Number(company.default_tax_rate || 0.28) * 10000) / 100);
-    setVariableRatePct(Math.round(Number(company.default_variable_rate || 0) * 10000) / 100);
+    setActiveCompanyBySlug(company.slug);
   };
 
   // Executa simulação determinística no servidor sempre que custos/parâmetros mudarem
@@ -260,13 +231,7 @@ export default function NoiseHeatCalculatorPage() {
           default_variable_rate: Number(variableRatePct) / 100,
         },
       });
-      setCompanies((prev) =>
-        prev.map((c) =>
-          c.id === selectedCompany.id
-            ? { ...c, default_tax_rate: Number(taxRatePct) / 100, default_variable_rate: Number(variableRatePct) / 100 }
-            : c
-        )
-      );
+      await refreshCompanies();
       setFeedback({
         type: "ok",
         text: `Alíquota padrão (${taxRatePct}%) salva para ${selectedCompany.name}!`,

@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { Sun, Droplet, Leaf, Truck, ShieldAlert, Award, Thermometer } from "lucide-react";
+import { useCompany } from "@/components/company/CompanyContext";
 
 const services = [
   {
     id: "solar",
+    companySlug: "veeluen-solutions",
     name: "Energia Solar Fotovoltaica",
     description: "Dimensionamento técnico e comercial completo para projetos de energia solar.",
     icon: Sun,
@@ -14,9 +16,20 @@ const services = [
     tag: "Ativo",
   },
   {
+    id: "nr13",
+    companySlug: "veeluen-solutions",
+    name: "NR-13",
+    description: "Inspeção de caldeiras, vasos de pressão, tubulações e tanques metálicos.",
+    icon: ShieldAlert,
+    active: false,
+    href: "#",
+    tag: "Em breve",
+  },
+  {
     id: "noise-heat",
+    companySlug: "excelencia-ambiental",
     name: "Ruído e Calor (SST)",
-    description: "Engenharia de custos, dosimetria (NHO 01), calor IBUTG (NHO 06), cenários logísticos e formação de preço multiempresa.",
+    description: "Engenharia de custos, dosimetria (NHO 01), calor IBUTG (NHO 06), cenários logísticos e formação de preço.",
     icon: Thermometer,
     active: true,
     href: "/budget-calculator/noise-heat",
@@ -24,6 +37,7 @@ const services = [
   },
   {
     id: "ete",
+    companySlug: "excelencia-ambiental",
     name: "Gestão de ETE",
     description: "Estações de Tratamento de Efluentes com cálculos químicos e biológicos.",
     icon: Droplet,
@@ -33,6 +47,7 @@ const services = [
   },
   {
     id: "consulting",
+    companySlug: "excelencia-ambiental",
     name: "Consultoria Ambiental",
     description: "Licenciamentos, laudos técnicos, estudos de impacto e gestão integrada.",
     icon: Leaf,
@@ -42,6 +57,7 @@ const services = [
   },
   {
     id: "waste",
+    companySlug: "excelencia-ambiental",
     name: "Transporte de Resíduos",
     description: "Logística reversa, rotas seguras e conformidade com normas de descarte.",
     icon: Truck,
@@ -50,16 +66,8 @@ const services = [
     tag: "Em breve",
   },
   {
-    id: "nr13",
-    name: "NR-13",
-    description: "Inspeção de caldeiras, vasos de pressão, tubulações e tanques metálicos.",
-    icon: ShieldAlert,
-    active: false,
-    href: "#",
-    tag: "Em breve",
-  },
-  {
     id: "esg",
+    companySlug: "excelencia-ambiental",
     name: "ESG & Carbono",
     description: "Relatórios de sustentabilidade, inventário de emissões e crédito de carbono.",
     icon: Award,
@@ -70,20 +78,37 @@ const services = [
 ];
 
 export default function BudgetCalculatorPage() {
+  const { activeCompany } = useCompany();
+  const visibleServices = services.filter((s) => s.companySlug === activeCompany.slug);
+  const isExcelencia = activeCompany.slug === "excelencia-ambiental";
+
   return (
     <div className="flex-1 bg-[#fdfbf7] p-8 overflow-y-auto">
       <div className="max-w-6xl mx-auto space-y-8">
         {/* Header */}
-        <div>
-          <h1 className="text-3xl font-black text-[#0a192f] tracking-tight">Calculadora de Orçamentos</h1>
-          <p className="text-slate-500 font-medium text-sm mt-1">
-            Selecione o módulo de serviço para realizar dimensionamentos e gerar propostas comerciais automáticas.
-          </p>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2.5 mb-1">
+              <span
+                className={`text-[11px] font-black px-3 py-1 rounded-full uppercase tracking-wider ${
+                  isExcelencia
+                    ? "bg-[#0f3d2e] text-emerald-300"
+                    : "bg-[#0a192f] text-[#d4a373]"
+                }`}
+              >
+                {activeCompany.name}
+              </span>
+            </div>
+            <h1 className="text-3xl font-black text-[#0a192f] tracking-tight">Calculadora de Orçamentos</h1>
+            <p className="text-slate-500 font-medium text-sm mt-1">
+              Serviços disponíveis para <strong>{activeCompany.name}</strong>. Troque a empresa no topo do sistema para acessar os demais serviços.
+            </p>
+          </div>
         </div>
 
         {/* Services Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {services.map((svc) => {
+          {visibleServices.map((svc) => {
             const Icon = svc.icon;
             const CardWrapper = svc.active ? Link : "div";
 
