@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Plus, Search, Building2, Phone, Mail, MoreHorizontal, AlertCircle, X, FileText, Users } from "lucide-react";
-import { useState, useEffect } from "react";
+import { Plus, Search, Building2, Phone, Mail, MoreHorizontal, AlertCircle, X, FileText, Users, Upload, CheckCircle2, Loader2 } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
 import { apiFetch } from "@/lib/api";
 
 const segmentColors: Record<string, string> = {
@@ -46,6 +46,136 @@ export default function ClientsPage() {
   const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [errorEdit, setErrorEdit] = useState("");
   const [isDeletingClient, setIsDeletingClient] = useState(false);
+
+  // Importação do Vellia CRM (CSV: vellia_leads_export.csv)
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [isImportingCrm, setIsImportingCrm] = useState(false);
+  const [importFeedback, setImportFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+
+  const parseCsvLine = (line: string, delimiter: string): string[] => {
+    const result: string[] = [];
+    let current = "";
+    let inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') {
+        if (inQuotes && line[i + 1] === '"') {
+          current += '"';
+          i++;
+        } else {
+          inQuotes = !inQuotes;
+        }
+      } else if (ch === delimiter && !inQuotes) {
+        result.push(current.trim());
+        current = "";
+      } else {
+        current += ch;
+      }
+    }
+    result.push(current.trim());
+    return result;
+  };
+
+  const handleImportVelliaCrmCsv = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsImportingCrm(true);
+    setImportFeedback(null);
+
+    try {
+      const rawText = (await file.text()).replace(/^\uFEFF/, "");
+      const lines = rawText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      if (lines.length < 2) {
+        setImportFeedback({ type: "err", text: "Arquivo CSV vazio ou sem registros." });
+        return;
+      }
+
+      const delimiter = lines[0].includes(";") && !lines[0].includes(",") ? ";" : ",";
+      const headers = parseCsvLine(lines[0], delimiter).map((h) =>
+        h.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      );
+
+      const idxCompany = headers.findIndex((h) => h.includes("empresa") || h.includes("nome"));
+      const idxContact = headers.findIndex((h) => h.includes("contato"));
+      const idxEmail = headers.findIndex((h) => h.includes("email") || h.includes("e-mail"));
+      const idxPhone = headers.findIndex((h) => h.includes("telefone") || h.includes("whatsapp") || h.includes("celular"));
+      const idxSegment = headers.findIndex((h) => h.includes("segmento"));
+
+      const existingKeys = new Set(
+        clients.map((c) => `${(c.name || "").toLowerCase()}|${(c.email || "").toLowerCase()}`)
+      );
+
+      let imported = 0;
+      let skipped = 0;
+      const newlyAdded: any[] = [];
+
+      for (let i = 1; i < lines.length; i++) {
+        const cols = parseCsvLine(lines[i], delimiter);
+        const name = (idxCompany >= 0 ? cols[idxCompany] : cols[1]) || "";
+        const contact_person = (idxContact >= 0 ? cols[idxContact] : cols[2]) || "";
+        const email = (idxEmail >= 0 ? cols[idxEmail] : cols[3]) || "";
+        const phone = (idxPhone >= 0 ? cols[idxPhone] : cols[4]) || "";
+        const segment = (idxSegment >= 0 ? cols[idxSegment] : cols[7]) || "Outros";
+
+        if (!name.trim()) continue;
+        const key = `${name.trim().toLowerCase()}|${email.trim().toLowerCase()}`;
+        if (existingKeys.has(key)) {
+          skipped++;
+          continue;
+        }
+
+        const cleanPhone = phone.replace(/\D/g, "");
+        const contact_id = cleanPhone || `crm_${Date.now()}_${i}`;
+
+        try {
+          const created = await apiFetch<any>("/v1/contacts", {
+            method: "POST",
+            bodyData: {
+              name: name.trim(),
+              contact_person: contact_person.trim(),
+              email: email.trim(),
+              phone: phone.trim(),
+              contact_id,
+              segment: segment.trim() || "Outros",
+            },
+          });
+          existingKeys.add(key);
+          imported++;
+          newlyAdded.push({
+            id: String(created.id || Date.now() + i),
+            contact_id: created.contact_id || contact_id,
+            name: name.trim(),
+            contact: contact_person.trim() || "Não informado",
+            email: email.trim() || "Não informado",
+            phone: phone.trim() || "Não informado",
+            segment: segment.trim() || "Outros",
+            docs: 0,
+            documentsList: [],
+          });
+        } catch {
+          skipped++;
+        }
+      }
+
+      if (newlyAdded.length > 0) {
+        setClients((prev) => [...newlyAdded, ...prev]);
+      }
+
+      setImportFeedback({
+        type: "ok",
+        text: `Sincronização concluída: ${imported} cliente(s) importado(s) do Vellia CRM${skipped > 0 ? ` (${skipped} já existente(s) ignorado(s))` : ""}.`,
+      });
+    } catch (err: any) {
+      setImportFeedback({
+        type: "err",
+        text: err?.message || "Erro ao importar arquivo do Vellia CRM.",
+      });
+    } finally {
+      setIsImportingCrm(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
 
   useEffect(() => {
     async function loadData() {
@@ -200,20 +330,52 @@ export default function ClientsPage() {
           <span>{error}</span>
         </div>
       )}
+
+      {importFeedback && (
+        <div
+          className={`p-4 rounded-xl text-xs font-bold flex items-center gap-2 ${
+            importFeedback.type === "ok"
+              ? "bg-emerald-50 border border-emerald-200 text-emerald-700"
+              : "bg-red-50 border border-red-200 text-red-700"
+          }`}
+        >
+          {importFeedback.type === "ok" ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
+          <span>{importFeedback.text}</span>
+        </div>
+      )}
       
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-3xl font-black text-[#0a192f] tracking-tight">Clientes</h1>
           <p className="text-slate-500 mt-1 font-medium">{clients.length} clientes cadastrados no sistema.</p>
         </div>
-        <Link
-          href="/clients/new"
-          className="flex items-center gap-2 px-6 py-3 bg-[#0a192f] text-[#d4a373] font-bold rounded-xl hover:bg-[#13233e] transition-all shadow-lg shadow-[#0a192f]/10 text-sm"
-        >
-          <Plus size={18} />
-          Novo Cliente
-        </Link>
+        <div className="flex items-center gap-3 flex-wrap">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".csv,text/csv"
+            onChange={handleImportVelliaCrmCsv}
+            className="hidden"
+          />
+          <button
+            type="button"
+            disabled={isImportingCrm}
+            onClick={() => fileInputRef.current?.click()}
+            className="flex items-center gap-2 px-5 py-3 bg-white text-[#0a192f] border border-slate-200 font-bold rounded-xl hover:bg-slate-50 hover:border-[#0a192f] transition-all text-sm cursor-pointer disabled:opacity-50"
+            title="Importe o arquivo vellia_leads_export.csv exportado do Vellia CRM"
+          >
+            {isImportingCrm ? <Loader2 size={17} className="animate-spin" /> : <Upload size={17} />}
+            {isImportingCrm ? "Sincronizando..." : "Importar do Vellia CRM (CSV)"}
+          </button>
+          <Link
+            href="/clients/new"
+            className="flex items-center gap-2 px-6 py-3 bg-[#0a192f] text-[#d4a373] font-bold rounded-xl hover:bg-[#13233e] transition-all shadow-lg shadow-[#0a192f]/10 text-sm"
+          >
+            <Plus size={18} />
+            Novo Cliente
+          </Link>
+        </div>
       </div>
 
       {/* Search */}
