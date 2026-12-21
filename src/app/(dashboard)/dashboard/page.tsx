@@ -7,6 +7,7 @@ import LinkNext from "next/link";
 import { apiFetch } from "@/lib/api";
 import { documentTemplates } from "@/app/(dashboard)/documents/templates";
 import { WhatsAppSendModal } from "@/components/documents/WhatsAppSendModal";
+import { useCompany } from "@/components/company/CompanyContext";
 
 const statusColors: Record<string, string> = {
   "Aprovada": "bg-emerald-50 text-emerald-700 border border-emerald-200",
@@ -16,6 +17,8 @@ const statusColors: Record<string, string> = {
 };
 
 export default function DashboardPage() {
+  const { activeCompany } = useCompany();
+  const [showAllCompanies, setShowAllCompanies] = useState(false);
   const [documents, setDocuments] = useState<any[]>([]);
   const [calculations, setCalculations] = useState<any[]>([]);
   const [clientsCount, setClientsCount] = useState(0);
@@ -298,13 +301,21 @@ export default function DashboardPage() {
     }
   };
 
+  const companyDocuments = showAllCompanies
+    ? documents
+    : documents.filter(
+        (d) =>
+          (d.company || d.details?.company || "Veeluen Solutions").toLowerCase() ===
+          activeCompany.name.toLowerCase()
+      );
+
   const totalCalcs = calculations.length;
   const approvedCalcs = calculations.filter(c => c.status === "Aprovado").length;
   const pendingCalcs = calculations.filter(c => c.status === "Finalizado").length;
 
-  const totalDocs = documents.length;
-  const approvedDocs = documents.filter(d => d.status === "Aprovada" || d.status === "Aprovado").length;
-  const pendingDocs = documents.filter(d => d.status === "Em Análise" || d.status === "Enviada" || d.status === "Rascunho").length;
+  const totalDocs = companyDocuments.length;
+  const approvedDocs = companyDocuments.filter(d => d.status === "Aprovada" || d.status === "Aprovado").length;
+  const pendingDocs = companyDocuments.filter(d => d.status === "Em Análise" || d.status === "Enviada" || d.status === "Rascunho").length;
 
   const displayedTotal = isAdmin ? totalDocs : (totalCalcs + totalDocs);
   const displayedApproved = isAdmin ? approvedDocs : (approvedCalcs + approvedDocs);
@@ -336,7 +347,7 @@ export default function DashboardPage() {
       created_by: c.client_id,
       data: c
     })),
-    ...documents.filter(d => d.status !== "Aprovada" && d.status !== "Aprovado").map(d => ({
+    ...companyDocuments.filter(d => d.status !== "Aprovada" && d.status !== "Aprovado").map(d => ({
       id: `doc-${d.id}`,
       dbId: d.id,
       title: d.title,
@@ -587,16 +598,16 @@ export default function DashboardPage() {
                     Follow-up em Aberto
                   </CardTitle>
                   <span className="text-xs font-black px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
-                    {documents.filter(d => d.status === "Enviada" || d.status === "Em Análise").length}
+                    {companyDocuments.filter(d => d.status === "Enviada" || d.status === "Em Análise").length}
                   </span>
                 </CardHeader>
                 <CardContent className="pt-4 space-y-3">
-                  {documents.filter(d => d.status === "Enviada" || d.status === "Em Análise").length === 0 ? (
+                  {companyDocuments.filter(d => d.status === "Enviada" || d.status === "Em Análise").length === 0 ? (
                     <p className="text-xs text-slate-400 text-center py-4 font-medium">
                       Nenhuma proposta aguardando follow-up no momento.
                     </p>
                   ) : (
-                    documents
+                    companyDocuments
                       .filter(d => d.status === "Enviada" || d.status === "Em Análise")
                       .slice(0, 5)
                       .map((doc) => {

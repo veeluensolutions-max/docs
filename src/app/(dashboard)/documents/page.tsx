@@ -8,8 +8,11 @@ import { motion } from "framer-motion";
 
 import { useState, useEffect } from "react";
 import { apiFetch } from "@/lib/api";
+import { useCompany } from "@/components/company/CompanyContext";
 
 export default function DocumentsPage() {
+  const { activeCompany } = useCompany();
+  const [showAllCompanies, setShowAllCompanies] = useState(false);
   const [documents, setDocuments] = useState<any[]>([]);
   const [search, setSearch] = useState("");
   const [isLoading, setIsLoading] = useState(true);
@@ -229,10 +232,17 @@ export default function DocumentsPage() {
     "Relatório": "bg-orange-50 text-orange-700",
   };
 
-  const filtered = documents.filter(d =>
-    d.title.toLowerCase().includes(search.toLowerCase()) ||
-    d.client.toLowerCase().includes(search.toLowerCase())
-  );
+  const getDocCompanyName = (d: any): string =>
+    d.company || d.details?.company || "Veeluen Solutions";
+
+  const filtered = documents.filter(d => {
+    const matchesSearch =
+      d.title.toLowerCase().includes(search.toLowerCase()) ||
+      d.client.toLowerCase().includes(search.toLowerCase());
+    if (!matchesSearch) return false;
+    if (showAllCompanies) return true;
+    return getDocCompanyName(d).toLowerCase() === activeCompany.name.toLowerCase();
+  });
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -277,15 +287,42 @@ export default function DocumentsPage() {
         </div>
       </div>
 
-      <div className="flex items-center gap-3 bg-white px-4 py-3 rounded-xl border border-slate-200 w-full max-w-md shadow-sm">
-        <Search size={18} className="text-slate-400" />
-        <input
-          type="text"
-          placeholder="Buscar por título ou cliente..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-full bg-transparent border-none focus:outline-none text-sm font-medium text-slate-700 placeholder:text-slate-400"
-        />
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3 bg-white px-4 py-3 rounded-xl border border-slate-200 w-full max-w-md shadow-sm">
+          <Search size={18} className="text-slate-400" />
+          <input
+            type="text"
+            placeholder="Buscar por título ou cliente..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full bg-transparent border-none focus:outline-none text-sm font-medium text-slate-700 placeholder:text-slate-400"
+          />
+        </div>
+
+        <div className="inline-flex items-center bg-white p-1 rounded-xl border border-slate-200 shadow-sm self-start">
+          <button
+            type="button"
+            onClick={() => setShowAllCompanies(false)}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              !showAllCompanies
+                ? "bg-[#0a192f] text-[#d4a373]"
+                : "text-slate-500 hover:text-slate-800"
+            }`}
+          >
+            {activeCompany.name}
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowAllCompanies(true)}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              showAllCompanies
+                ? "bg-[#0a192f] text-[#d4a373]"
+                : "text-slate-500 hover:text-slate-800"
+            }`}
+          >
+            Todas ({documents.length})
+          </button>
+        </div>
       </div>
 
       <div className="bg-white rounded-2xl border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] overflow-hidden">
