@@ -205,32 +205,47 @@ export function VeeluenPDFDocument({ data }: Props) {
   const service = data.service || "Serviço";
   const date = data.date || "";
   const number = data.number || data.id || "";
+  const companyName = data?.company || details?.company || "Veeluen Solutions";
+  const isExcelencia = companyName.toLowerCase().includes("excel");
+  const brandPrimary = isExcelencia ? "#0f3d2e" : C.navy;
+  const brandAccent = isExcelencia ? "#10b981" : C.gold;
 
   return (
     <Document
       title={title}
-      author="Veeluen Solutions"
+      author={companyName}
       subject={type}
-      creator="Veeluen Propostas & Relatórios"
+      creator={`${companyName} — Sistema de Propostas`}
     >
       {/* ═══════════════════════════════════════════════════════════
           PÁGINA 1 – CAPA
       ═══════════════════════════════════════════════════════════ */}
-      <Page size="A4" style={[s.page, s.coverPage]}>
-        <View style={s.coverTopBar} />
+      <Page size="A4" style={[s.page, s.coverPage, { backgroundColor: brandPrimary }]}>
+        <View style={[s.coverTopBar, { backgroundColor: brandAccent }]} />
         <View style={s.coverContent}>
-          {/* eslint-disable-next-line jsx-a11y/alt-text */}
-          <Image style={s.coverLogo} src="/logo.png" />
+          {isExcelencia ? (
+            <View style={{ flexDirection: "column" }}>
+              <Text style={{ fontSize: 18, color: C.white, fontFamily: "Helvetica-Bold", letterSpacing: 1.5 }}>
+                EXCELÊNCIA AMBIENTAL
+              </Text>
+              <Text style={{ fontSize: 8, color: brandAccent, fontFamily: "Helvetica-Bold", letterSpacing: 2, marginTop: 3 }}>
+                ENGENHARIA &amp; HIGIENE OCUPACIONAL
+              </Text>
+            </View>
+          ) : (
+            /* eslint-disable-next-line jsx-a11y/alt-text */
+            <Image style={s.coverLogo} src="/logo.png" />
+          )}
 
           <View>
-            <View style={s.coverBadge}>
+            <View style={[s.coverBadge, { backgroundColor: brandAccent }]}>
               <Text style={s.coverBadgeText}>{type}</Text>
             </View>
             <Text style={s.coverTitle}>{title}</Text>
-            <Text style={s.coverSubtitle}>{service}</Text>
-            <View style={s.coverDivider} />
+            <Text style={[s.coverSubtitle, isExcelencia ? { color: "#a7f3d0" } : {}]}>{service}</Text>
+            <View style={[s.coverDivider, { backgroundColor: brandAccent }]} />
 
-            <View style={s.coverClientBox}>
+            <View style={[s.coverClientBox, { borderLeftColor: brandAccent }]}>
               <Text style={s.coverClientLabel}>Preparado para</Text>
               <Text style={s.coverClientName}>{clientName}</Text>
               {clientContact && (

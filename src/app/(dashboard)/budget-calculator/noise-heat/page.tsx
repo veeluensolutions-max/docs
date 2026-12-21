@@ -20,6 +20,7 @@ import {
   Search,
   ExternalLink,
   ShieldAlert,
+  Download,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useCompany } from "@/components/company/CompanyContext";
@@ -510,6 +511,108 @@ export default function NoiseHeatCalculatorPage() {
     }
   };
 
+  const handleExportInternalCsv = () => {
+    if (!simResult) return;
+    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const rows: string[][] = [
+      ["RELATÓRIO GERENCIAL INTERNO — ENGENHARIA DE CUSTOS (CONFIDENCIAL)"],
+      ["Empresa Executora", selectedCompany?.name || ""],
+      ["Cliente / Unidade", customerName || "Não informado"],
+      ["CNPJ", customerCnpj || ""],
+      ["Local", `${unitCity || ""}/${unitUf || ""}`],
+      ["Escopo", `${noiseDosimetries} dosimetrias ruído + ${heatEvaluations} calor IBUTG (${fieldDays} dia(s) campo)`],
+      ["Mobilização", mobilizationMode],
+      [],
+      ["MEMÓRIA DE CUSTOS"],
+      ["Descrição", "Categoria", "Unidade", "Quantidade", "Valor Unitário (R$)", "Subtotal (R$)"],
+      ...items.map((it) => [
+        it.description,
+        it.category,
+        it.unit,
+        String(it.quantity),
+        it.unit_value.toFixed(2),
+        ((Number(it.quantity) || 0) * (Number(it.unit_value) || 0)).toFixed(2),
+      ]),
+      ["Total CT", "", "", "", "", simResult.costs.CT.toFixed(2)],
+      ["Total CL", "", "", "", "", simResult.costs.CL.toFixed(2)],
+      ["Total CI", "", "", "", "", simResult.costs.CI.toFixed(2)],
+      ["CUSTO TOTAL (C)", "", "", "", "", simResult.costs.C.toFixed(2)],
+      [],
+      ["SIMULAÇÃO COMERCIAL"],
+      ["Cenário", "Preço Venda (R$)", "Tributos (R$)", "Lucro (R$)", "Margem (%)"],
+      [
+        "Ponto de Equilíbrio (PE)",
+        simResult.simulation.breakEven.pv.toFixed(2),
+        simResult.simulation.breakEven.taxes.toFixed(2),
+        simResult.simulation.breakEven.profit.toFixed(2),
+        String(simResult.simulation.breakEven.marginPercent ?? 0),
+      ],
+      ...(simResult.simulation.targetMargin
+        ? [[
+            `Margem-Alvo (${targetMarginPct}%)`,
+            simResult.simulation.targetMargin.pv.toFixed(2),
+            simResult.simulation.targetMargin.taxes.toFixed(2),
+            simResult.simulation.targetMargin.profit.toFixed(2),
+            String(simResult.simulation.targetMargin.marginPercent ?? 0),
+          ]]
+        : []),
+      [
+        `Markup Técnico (${markupPct}% sobre CT)`,
+        simResult.simulation.markupTechnical.pv.toFixed(2),
+        simResult.simulation.markupTechnical.taxes.toFixed(2),
+        simResult.simulation.markupTechnical.profit.toFixed(2),
+        String(simResult.simulation.markupTechnical.marginPercent ?? 0),
+      ],
+      [
+        `Markup Geral (${markupPct}% sobre C)`,
+        simResult.simulation.markupTotal.pv.toFixed(2),
+        simResult.simulation.markupTotal.taxes.toFixed(2),
+        simResult.simulation.markupTotal.profit.toFixed(2),
+        String(simResult.simulation.markupTotal.marginPercent ?? 0),
+      ],
+      ...(simResult.simulation.manual
+        ? [[
+            "Preço Manual",
+            simResult.simulation.manual.pv.toFixed(2),
+            simResult.simulation.manual.taxes.toFixed(2),
+            simResult.simulation.manual.profit.toFixed(2),
+            String(simResult.simulation.manual.marginPercent ?? 0),
+          ]]
+        : []),
+      ...(simResult.simulation.discounted
+        ? [[
+            `Após Desconto (R$ ${discountValue})`,
+            simResult.simulation.discounted.pv.toFixed(2),
+            simResult.simulation.discounted.taxes.toFixed(2),
+            simResult.simulation.discounted.profit.toFixed(2),
+            String(simResult.simulation.discounted.marginPercent ?? 0),
+          ]]
+        : []),
+      [],
+      ["PESQUISA DE MERCADO REGIONAL"],
+      ["Fonte", "Local", "Data", "Escopo", "Total (R$)", "Natureza", "Comparabilidade", "Link"],
+      ...evidences.map((ev) => [
+        ev.source_name,
+        `${ev.city}/${ev.uf}`,
+        ev.reference_date,
+        ev.scope_summary,
+        ev.total_price.toFixed(2),
+        ev.price_nature,
+        ev.comparability,
+        ev.source_url || "",
+      ]),
+    ];
+
+    const csv = "\uFEFF" + rows.map((r) => r.map(esc).join(";")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `relatorio-interno-${(customerName || "orcamento").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   // Gera Proposta Comercial Externa (ZERO custos internos, lucro ou margem!)
   const handleGenerateExternalProposal = async () => {
     if (!customerName.trim()) {
@@ -640,6 +743,16 @@ export default function NoiseHeatCalculatorPage() {
           >
             {isSaving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
             Salvar Cálculo
+          </button>
+          <button
+            type="button"
+            onClick={handleExportInternalCsv}
+            disabled={!simResult}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition-all disabled:opacity-50 cursor-pointer"
+            title="Exportar relatório gerencial interno (custos, margem e pesquisa de mercado) em CSV"
+          >
+            <Download size={14} />
+            Relatório Interno (CSV)
           </button>
           <button
             type="button"
