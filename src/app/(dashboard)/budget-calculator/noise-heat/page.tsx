@@ -258,6 +258,26 @@ export default function NoiseHeatCalculatorPage() {
     setVariableRatePct(Math.round(Number(activeCompany.default_variable_rate || 0) * 10000) / 100);
   }, [activeCompany]);
 
+  // Pré-preenche dados do cliente vindos do Vellia CRM via URL query params
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const crmName = params.get("customerName");
+    const crmCnpj = params.get("cnpj");
+    const crmCity = params.get("city");
+    const crmUf = params.get("uf");
+    if (crmName) {
+      setCustomerName(crmName);
+      if (crmCnpj) setCustomerCnpj(crmCnpj);
+      if (crmCity) setUnitCity(crmCity);
+      if (crmUf) setUnitUf(crmUf.toUpperCase().slice(0, 2));
+      setFeedback({
+        type: "ok",
+        text: `Dados de "${crmName}" carregados automaticamente do Vellia CRM!`,
+      });
+    }
+  }, []);
+
   const selectedCompany = activeCompany;
 
   const handleSelectCompany = (company: Company) => {
