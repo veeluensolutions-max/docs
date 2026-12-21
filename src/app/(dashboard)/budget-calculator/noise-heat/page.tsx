@@ -17,6 +17,9 @@ import {
   Loader2,
   Save,
   Percent,
+  Search,
+  ExternalLink,
+  ShieldAlert,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useCompany } from "@/components/company/CompanyContext";
@@ -40,6 +43,114 @@ interface CostItem {
   quantity: number;
   unit_value: number;
 }
+
+interface MarketEvidence {
+  id: string;
+  source_name: string;
+  source_url?: string;
+  city: string;
+  uf: string;
+  reference_date: string;
+  scope_summary: string;
+  total_price: number;
+  price_nature: "anuncio" | "cotacao" | "estimado" | "homologado" | "contratado" | "locacao";
+  comparability: "alta" | "media" | "baixa";
+  exclude_from_stats: boolean;
+}
+
+const PILOT_EVIDENCES: MarketEvidence[] = [
+  {
+    id: "ev1",
+    source_name: "SEPLAG/CE (Edital)",
+    source_url: "https://www.todaslicitacoes.com.br/licitacao/servicos-de-empresa-especializada-em-seguranca-e-saude-no-fortaleza-ce-07954480000179-2026-23689",
+    city: "Fortaleza",
+    uf: "CE",
+    reference_date: "09/2026",
+    scope_summary: "PGR, LTCAT, AEP, ruído (pacote)",
+    total_price: 11542.19,
+    price_nature: "estimado",
+    comparability: "media",
+    exclude_from_stats: false,
+  },
+  {
+    id: "ev2",
+    source_name: "SEPLAG/Prollabor (Contrato 048/2026)",
+    source_url: "https://pt.scribd.com/document/1093900014/do20261027p02",
+    city: "Fortaleza",
+    uf: "CE",
+    reference_date: "10/2026",
+    scope_summary: "Mesmo pacote; contrato assinado",
+    total_price: 6241.5,
+    price_nature: "contratado",
+    comparability: "media",
+    exclude_from_stats: false,
+  },
+  {
+    id: "ev3",
+    source_name: "Risk Management (Locação)",
+    source_url: "https://rmsst.com.br/locacao-de-equipamentos-em-fortaleza/",
+    city: "Fortaleza",
+    uf: "CE",
+    reference_date: "12/2026",
+    scope_summary: "Dosímetro / termômetro de globo (R$ 100/dia)",
+    total_price: 200.0,
+    price_nature: "locacao",
+    comparability: "baixa",
+    exclude_from_stats: true,
+  },
+  {
+    id: "ev4",
+    source_name: "SESC/RN (Tabela institucional)",
+    source_url: "https://espacodigital.sescrn.com.br/clinica-integrada/doc/PORTARIA_CLINICA.pdf#page=5",
+    city: "Natal",
+    uf: "RN",
+    reference_date: "2026",
+    scope_summary: "Simulação 3 ruído + 2 calor",
+    total_price: 1270.5,
+    price_nature: "anuncio",
+    comparability: "baixa",
+    exclude_from_stats: false,
+  },
+  {
+    id: "ev5",
+    source_name: "CREF-SP (Edital)",
+    source_url: "https://www.crefsp.gov.br/storage/app/arquivos/fc2bb0cde0bde6b452b238529be413c9.pdf#page=6",
+    city: "São Paulo",
+    uf: "SP",
+    reference_date: "2024",
+    scope_summary: "Simulação 3 ruído + 2 calor",
+    total_price: 2279.99,
+    price_nature: "estimado",
+    comparability: "media",
+    exclude_from_stats: false,
+  },
+  {
+    id: "ev6",
+    source_name: "Prefeitura de Gurupi/TO",
+    source_url: "https://licitario.com.br/licitacao/to/gurupi-secretaria-municipal-de-educacao-000177/17527397000177-1-000030-2026",
+    city: "Gurupi",
+    uf: "TO",
+    reference_date: "2026",
+    scope_summary: "Simulação 3 ruído + 2 calor",
+    total_price: 2460.0,
+    price_nature: "estimado",
+    comparability: "media",
+    exclude_from_stats: false,
+  },
+  {
+    id: "ev7",
+    source_name: "Climec (Referência comercial)",
+    source_url: "https://climec.com.br/blog/quanto-custa-laudo-de-insalubridade-e-periculosidade/",
+    city: "Fora do CE",
+    uf: "BR",
+    reference_date: "11/2026",
+    scope_summary: "Simulação 3 ruído + 2 calor",
+    total_price: 5697.6,
+    price_nature: "anuncio",
+    comparability: "media",
+    exclude_from_stats: false,
+  },
+];
 
 interface PricingEval {
   pv: number;
@@ -128,6 +239,19 @@ export default function NoiseHeatCalculatorPage() {
   const [isGeneratingProposal, setIsGeneratingProposal] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
+  // Pesquisa de Mercado & Evidências (Seções 5 e 6)
+  const [evidences, setEvidences] = useState<MarketEvidence[]>([]);
+  const [showAddEvidence, setShowAddEvidence] = useState(false);
+  const [newEvSource, setNewEvSource] = useState("");
+  const [newEvUrl, setNewEvUrl] = useState("");
+  const [newEvCity, setNewEvCity] = useState("");
+  const [newEvUf, setNewEvUf] = useState("CE");
+  const [newEvDate, setNewEvDate] = useState("12/2026");
+  const [newEvScope, setNewEvScope] = useState("");
+  const [newEvTotal, setNewEvTotal] = useState<string>("");
+  const [newEvNature, setNewEvNature] = useState<MarketEvidence["price_nature"]>("cotacao");
+  const [newEvComp, setNewEvComp] = useState<MarketEvidence["comparability"]>("media");
+
   // Sincroniza alíquota com a empresa ativa no topo do sistema
   useEffect(() => {
     setTaxRatePct(Math.round(Number(activeCompany.default_tax_rate || 0.28) * 10000) / 100);
@@ -196,8 +320,63 @@ export default function NoiseHeatCalculatorPage() {
     setTargetMarginPct(30);
     setManualPrice("11480.60");
     setDiscountValue(1500);
-    setFeedback({ type: "ok", text: "Caso-piloto Bob’s Fortaleza carregado com sucesso!" });
+    setEvidences(PILOT_EVIDENCES);
+    setFeedback({ type: "ok", text: "Caso-piloto Bob’s Fortaleza (custos + 7 referências de mercado) carregado com sucesso!" });
   };
+
+  const handleAddEvidence = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newEvSource.trim() || !newEvTotal) return;
+    const isRental = newEvNature === "locacao";
+    const ev: MarketEvidence = {
+      id: String(Date.now()),
+      source_name: newEvSource.trim(),
+      source_url: newEvUrl.trim() || undefined,
+      city: newEvCity.trim() || unitCity || "Local",
+      uf: (newEvUf.trim() || unitUf || "BR").toUpperCase(),
+      reference_date: newEvDate.trim() || new Date().toLocaleDateString("pt-BR"),
+      scope_summary: newEvScope.trim() || `${noiseDosimetries} ruído + ${heatEvaluations} calor`,
+      total_price: Number(newEvTotal) || 0,
+      price_nature: newEvNature,
+      comparability: isRental ? "baixa" : newEvComp,
+      exclude_from_stats: isRental,
+    };
+    setEvidences((prev) => [ev, ...prev]);
+    setNewEvSource("");
+    setNewEvUrl("");
+    setNewEvCity("");
+    setNewEvScope("");
+    setNewEvTotal("");
+    setShowAddEvidence(false);
+  };
+
+  const removeEvidence = (id: string) => {
+    setEvidences((prev) => prev.filter((e) => e.id !== id));
+  };
+
+  // Estatística condicionada (Seção 6: apenas amostra homogênea local da mesma UF com n >= 3, excluindo locação)
+  const localEvidences = evidences.filter(
+    (ev) => ev.uf.toUpperCase() === (unitUf || "").toUpperCase()
+  );
+  const externalEvidences = evidences.filter(
+    (ev) => ev.uf.toUpperCase() !== (unitUf || "").toUpperCase()
+  );
+  const validLocalStatsSample = localEvidences.filter(
+    (ev) => !ev.exclude_from_stats && ev.price_nature !== "locacao" && ev.total_price > 0
+  );
+  const localStats = (() => {
+    const n = validLocalStatsSample.length;
+    if (n < 3) return null;
+    const vals = validLocalStatsSample.map((e) => e.total_price).sort((a, b) => a - b);
+    const min = vals[0];
+    const max = vals[n - 1];
+    const mean = vals.reduce((a, b) => a + b, 0) / n;
+    const median = n % 2 === 1 ? vals[Math.floor(n / 2)] : (vals[n / 2 - 1] + vals[n / 2]) / 2;
+    const variance = vals.reduce((acc, v) => acc + Math.pow(v - mean, 2), 0) / (n - 1);
+    const stdDev = Math.sqrt(variance);
+    const cv = mean > 0 ? (stdDev / mean) * 100 : 0;
+    return { n, min, max, mean, median, stdDev, cv };
+  })();
 
   const addCostItem = () => {
     setItems((prev) => [
@@ -274,6 +453,30 @@ export default function NoiseHeatCalculatorPage() {
           discount_value: Number(discountValue) || 0,
         },
       });
+
+      // Persiste evidências de mercado vinculadas ao orçamento salvo
+      if (saved?.id && evidences.length > 0) {
+        await Promise.allSettled(
+          evidences.map((ev) =>
+            apiFetch(`/v1/noise-heat/budgets/${saved.id}/evidences`, {
+              method: "POST",
+              bodyData: {
+                source_name: ev.source_name,
+                source_url: ev.source_url,
+                city: ev.city,
+                uf: ev.uf,
+                reference_date: ev.reference_date,
+                scope_summary: ev.scope_summary,
+                total_price: ev.total_price,
+                price_nature: ev.price_nature,
+                comparability: ev.comparability,
+                exclude_from_stats: ev.exclude_from_stats,
+              },
+            })
+          )
+        );
+      }
+
       setFeedback({ type: "ok", text: `Orçamento ${saved.code} salvo com sucesso no Supabase!` });
       return saved;
     } catch (err: unknown) {
@@ -913,6 +1116,243 @@ export default function NoiseHeatCalculatorPage() {
             ) : null}
           </div>
         </div>
+      </div>
+      {/* Bloco 5: Pesquisa de Mercado Regional & Evidências (Seções 5 e 6) */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-black text-[#0a192f] uppercase tracking-wider flex items-center gap-2">
+              <Search size={16} className="text-[#d4a373]" />
+              5. Pesquisa de Mercado Regional & Evidências ({evidences.length})
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Referências locais ({unitUf || "UF"}) separadas de referências externas. Locação não entra na estatística de preço de serviço.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowAddEvidence((v) => !v)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#0a192f] text-[#d4a373] hover:opacity-95 cursor-pointer"
+          >
+            <Plus size={14} />
+            Registrar Evidência
+          </button>
+        </div>
+
+        {/* Alerta de amostra local (Regra T10) */}
+        {localStats ? (
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-center">
+            <div>
+              <p className="text-[10px] font-bold text-emerald-700 uppercase">Amostra Local ({unitUf})</p>
+              <p className="text-sm font-black text-emerald-950">n = {localStats.n}</p>
+            </div>
+            <div>
+              <p className="text-[10px] font-bold text-emerald-700 uppercase">Mínimo</p>
+              <p className="text-sm font-black text-emerald-950">{formatBRL(localStats.min)}</p>
+            </div>
+            <div>
+              <p className="text-[10px] font-bold text-emerald-700 uppercase">Média Local</p>
+              <p className="text-sm font-black text-emerald-950">{formatBRL(localStats.mean)}</p>
+            </div>
+            <div>
+              <p className="text-[10px] font-bold text-emerald-700 uppercase">Mediana</p>
+              <p className="text-sm font-black text-emerald-950">{formatBRL(localStats.median)}</p>
+            </div>
+            <div>
+              <p className="text-[10px] font-bold text-emerald-700 uppercase">Máximo (CV {localStats.cv.toFixed(1)}%)</p>
+              <p className="text-sm font-black text-emerald-950">{formatBRL(localStats.max)}</p>
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs">
+            <ShieldAlert size={16} className="shrink-0 mt-0.5 text-amber-600" />
+            <div>
+              <p className="font-bold">
+                Pesquisa local incompleta ({validLocalStatsSample.length}/3 referências válidas em {unitUf || "UF"})
+              </p>
+              <p className="text-[11px] text-amber-800 mt-0.5">
+                Não é calculada média estadual com amostra menor que 3 ou misturando outras UFs. Registre pelo menos 3 evidências locais comparáveis ou aprove como exceção.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Formulário inline para nova evidência */}
+        {showAddEvidence && (
+          <form
+            onSubmit={handleAddEvidence}
+            className="p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-3"
+          >
+            <input
+              type="text"
+              required
+              value={newEvSource}
+              onChange={(e) => setNewEvSource(e.target.value)}
+              placeholder="Fonte / Fornecedor *"
+              className="px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white"
+            />
+            <input
+              type="url"
+              value={newEvUrl}
+              onChange={(e) => setNewEvUrl(e.target.value)}
+              placeholder="URL da fonte (opcional)"
+              className="px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white"
+            />
+            <div className="grid grid-cols-3 gap-2">
+              <input
+                type="text"
+                value={newEvCity}
+                onChange={(e) => setNewEvCity(e.target.value)}
+                placeholder="Município"
+                className="col-span-2 px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white"
+              />
+              <input
+                type="text"
+                maxLength={2}
+                value={newEvUf}
+                onChange={(e) => setNewEvUf(e.target.value.toUpperCase())}
+                placeholder="UF"
+                className="px-2 py-2 rounded-lg border border-slate-200 text-xs bg-white uppercase"
+              />
+            </div>
+            <input
+              type="text"
+              value={newEvScope}
+              onChange={(e) => setNewEvScope(e.target.value)}
+              placeholder="Escopo e quantidade"
+              className="px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white"
+            />
+            <input
+              type="number"
+              required
+              min={0}
+              step="0.01"
+              value={newEvTotal}
+              onChange={(e) => setNewEvTotal(e.target.value)}
+              placeholder="Valor total (R$) *"
+              className="px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white font-bold"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <select
+                value={newEvNature}
+                onChange={(e) => setNewEvNature(e.target.value as MarketEvidence["price_nature"])}
+                className="px-2 py-2 rounded-lg border border-slate-200 text-xs bg-white font-semibold"
+              >
+                <option value="cotacao">Cotação</option>
+                <option value="contratado">Contratado</option>
+                <option value="homologado">Homologado</option>
+                <option value="estimado">Estimado</option>
+                <option value="anuncio">Anúncio</option>
+                <option value="locacao">Locação (custo)</option>
+              </select>
+              <select
+                value={newEvComp}
+                onChange={(e) => setNewEvComp(e.target.value as MarketEvidence["comparability"])}
+                className="px-2 py-2 rounded-lg border border-slate-200 text-xs bg-white font-semibold"
+              >
+                <option value="alta">Comp. Alta</option>
+                <option value="media">Comp. Média</option>
+                <option value="baixa">Comp. Baixa</option>
+              </select>
+            </div>
+            <div className="sm:col-span-3 flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setShowAddEvidence(false)}
+                className="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:bg-slate-200 cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer"
+              >
+                Adicionar à Tabela
+              </button>
+            </div>
+          </form>
+        )}
+
+        {/* Tabela Final de Mercado (Locais primeiro, depois Externas) */}
+        {evidences.length === 0 ? (
+          <p className="text-xs text-slate-400 text-center py-6">
+            Nenhuma evidência registrada ainda. Clique em <strong>Registrar Evidência</strong> ou em <strong>Carregar Piloto</strong> para ver a amostra histórica.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 text-[10px] text-slate-400 uppercase">
+                  <th className="py-2 text-left">Fonte</th>
+                  <th className="py-2 text-left">Local</th>
+                  <th className="py-2 text-left">Data</th>
+                  <th className="py-2 text-left">Escopo</th>
+                  <th className="py-2 text-right">Total (R$)</th>
+                  <th className="py-2 text-left pl-3">Natureza / Comp.</th>
+                  <th className="py-2 w-8"></th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {[...localEvidences, ...externalEvidences].map((ev) => {
+                  const isLocal = ev.uf.toUpperCase() === (unitUf || "").toUpperCase();
+                  return (
+                    <tr key={ev.id} className={ev.exclude_from_stats ? "opacity-65 bg-slate-50/60" : ""}>
+                      <td className="py-2.5 pr-2 font-bold text-[#0a192f]">
+                        {ev.source_url ? (
+                          <a
+                            href={ev.source_url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 hover:underline text-[#0a192f]"
+                          >
+                            {ev.source_name}
+                            <ExternalLink size={11} className="text-slate-400" />
+                          </a>
+                        ) : (
+                          ev.source_name
+                        )}
+                      </td>
+                      <td className="py-2.5 pr-2">
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            isLocal
+                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                              : "bg-slate-100 text-slate-600"
+                          }`}
+                        >
+                          {ev.city}/{ev.uf}
+                        </span>
+                      </td>
+                      <td className="py-2.5 pr-2 text-slate-500">{ev.reference_date}</td>
+                      <td className="py-2.5 pr-2 text-slate-600 max-w-[220px] truncate">{ev.scope_summary}</td>
+                      <td className="py-2.5 text-right font-extrabold text-[#0a192f]">
+                        {formatBRL(ev.total_price)}
+                      </td>
+                      <td className="py-2.5 pl-3">
+                        <span className="capitalize font-semibold text-slate-600">{ev.price_nature}</span>
+                        {" · "}
+                        <span className="capitalize text-slate-500">{ev.comparability}</span>
+                        {ev.price_nature === "locacao" && (
+                          <span className="ml-1.5 text-[10px] font-bold text-amber-700">(fora da média)</span>
+                        )}
+                      </td>
+                      <td className="py-2.5 text-right">
+                        <button
+                          type="button"
+                          onClick={() => removeEvidence(ev.id)}
+                          className="p-1 text-slate-400 hover:text-red-600 cursor-pointer"
+                          title="Remover evidência"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );
