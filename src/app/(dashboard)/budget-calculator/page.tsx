@@ -37,7 +37,7 @@ const services = [
   },
   {
     id: "ete",
-    companySlugs: ["excelencia-ambiental"],
+    companySlugs: ["veeluen-solutions"],
     name: "Gestão de ETE",
     description: "Estações de Tratamento de Efluentes com cálculos químicos e biológicos.",
     icon: Droplet,
