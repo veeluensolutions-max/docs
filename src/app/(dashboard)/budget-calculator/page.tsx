@@ -7,7 +7,7 @@ import { useCompany } from "@/components/company/CompanyContext";
 const services = [
   {
     id: "solar",
-    companySlug: "veeluen-solutions",
+    companySlugs: ["veeluen-solutions"],
     name: "Energia Solar Fotovoltaica",
     description: "Dimensionamento técnico e comercial completo para projetos de energia solar.",
     icon: Sun,
@@ -16,18 +16,8 @@ const services = [
     tag: "Ativo",
   },
   {
-    id: "nr13",
-    companySlug: "veeluen-solutions",
-    name: "NR-13",
-    description: "Inspeção de caldeiras, vasos de pressão, tubulações e tanques metálicos.",
-    icon: ShieldAlert,
-    active: false,
-    href: "#",
-    tag: "Em breve",
-  },
-  {
     id: "noise-heat",
-    companySlug: "excelencia-ambiental",
+    companySlugs: ["veeluen-solutions", "excelencia-ambiental"],
     name: "Ruído e Calor (SST)",
     description: "Engenharia de custos, dosimetria (NHO 01), calor IBUTG (NHO 06), cenários logísticos e formação de preço.",
     icon: Thermometer,
@@ -36,8 +26,18 @@ const services = [
     tag: "Ativo",
   },
   {
+    id: "nr13",
+    companySlugs: ["veeluen-solutions"],
+    name: "NR-13",
+    description: "Inspeção de caldeiras, vasos de pressão, tubulações e tanques metálicos.",
+    icon: ShieldAlert,
+    active: false,
+    href: "#",
+    tag: "Em breve",
+  },
+  {
     id: "ete",
-    companySlug: "excelencia-ambiental",
+    companySlugs: ["excelencia-ambiental"],
     name: "Gestão de ETE",
     description: "Estações de Tratamento de Efluentes com cálculos químicos e biológicos.",
     icon: Droplet,
@@ -47,7 +47,7 @@ const services = [
   },
   {
     id: "consulting",
-    companySlug: "excelencia-ambiental",
+    companySlugs: ["excelencia-ambiental"],
     name: "Consultoria Ambiental",
     description: "Licenciamentos, laudos técnicos, estudos de impacto e gestão integrada.",
     icon: Leaf,
@@ -57,7 +57,7 @@ const services = [
   },
   {
     id: "waste",
-    companySlug: "excelencia-ambiental",
+    companySlugs: ["excelencia-ambiental"],
     name: "Transporte de Resíduos",
     description: "Logística reversa, rotas seguras e conformidade com normas de descarte.",
     icon: Truck,
@@ -67,7 +67,7 @@ const services = [
   },
   {
     id: "esg",
-    companySlug: "excelencia-ambiental",
+    companySlugs: ["excelencia-ambiental"],
     name: "ESG & Carbono",
     description: "Relatórios de sustentabilidade, inventário de emissões e crédito de carbono.",
     icon: Award,
@@ -79,7 +79,7 @@ const services = [
 
 export default function BudgetCalculatorPage() {
   const { activeCompany } = useCompany();
-  const visibleServices = services.filter((s) => s.companySlug === activeCompany.slug);
+  const visibleServices = services.filter((s) => s.companySlugs.includes(activeCompany.slug));
   const isExcelencia = activeCompany.slug === "excelencia-ambiental";
 
   return (
