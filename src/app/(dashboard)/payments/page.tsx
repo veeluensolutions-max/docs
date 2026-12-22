@@ -39,7 +39,25 @@ export default function PaymentsPage() {
   const [contactId, setContactId] = useState("");
   const [type, setType] = useState("Entrada (50%)");
   const [amount, setAmount] = useState("");
+  const [markingId, setMarkingId] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+
+  const handleMarkAsPaid = async (id: number) => {
+    setMarkingId(id);
+    setFeedback(null);
+    try {
+      await apiFetch(`/v1/payments/${id}/pay`, { method: "PATCH" });
+      setPayments((prev) => prev.map((p) => (p.id === id ? { ...p, status: "PAID" } : p)));
+      setFeedback({ type: "ok", text: "Pagamento confirmado como Pago!" });
+    } catch (err: unknown) {
+      setFeedback({
+        type: "err",
+        text: err instanceof Error ? err.message : "Erro ao confirmar pagamento.",
+      });
+    } finally {
+      setMarkingId(null);
+    }
+  };
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
@@ -248,18 +266,19 @@ export default function PaymentsPage() {
                   <th className="px-5 py-3 text-right">Valor</th>
                   <th className="px-5 py-3 text-left">Data</th>
                   <th className="px-5 py-3 text-left">Status</th>
+                  <th className="px-5 py-3 text-right">Ação</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {isLoading ? (
                   <tr>
-                    <td colSpan={5} className="py-12 text-center text-slate-400">
+                    <td colSpan={6} className="py-12 text-center text-slate-400">
                       Carregando lançamentos...
                     </td>
                   </tr>
                 ) : payments.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="py-12 text-center text-slate-400">
+                    <td colSpan={6} className="py-12 text-center text-slate-400">
                       Nenhum pagamento registrado ainda.
                     </td>
                   </tr>
@@ -286,6 +305,20 @@ export default function PaymentsPage() {
                         >
                           {p.status === "PAID" ? "Pago" : p.status === "PENDING" ? "Pendente" : p.status}
                         </span>
+                      </td>
+                      <td className="px-5 py-3.5 text-right">
+                        {p.status !== "PAID" && p.status !== "PAGO" ? (
+                          <button
+                            type="button"
+                            disabled={markingId === p.id}
+                            onClick={() => handleMarkAsPaid(p.id)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
+                          >
+                            {markingId === p.id ? "..." : "Confirmar Pago"}
+                          </button>
+                        ) : (
+                          <span className="text-[11px] font-bold text-emerald-600">Quitado</span>
+                        )}
                       </td>
                     </tr>
                   ))

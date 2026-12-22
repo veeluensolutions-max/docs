@@ -5,10 +5,13 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { LayoutDashboard, Users, FileText, Settings, LogOut, Calculator, MessageSquare, Megaphone, Bot, Wallet } from 'lucide-react';
 import Image from 'next/image';
+import { useCompany } from '@/components/company/CompanyContext';
 
 export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
+  const { activeCompany } = useCompany();
+  const isExcelencia = activeCompany.slug === 'excelencia-ambiental';
   const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
@@ -43,7 +46,18 @@ export function Sidebar() {
   return (
     <aside className="w-64 bg-white border-r border-slate-200 flex flex-col h-full shrink-0">
       <div className="h-20 flex items-center px-6 border-b border-slate-100">
-        <Image src="/logo.png" alt="Veeluen Solutions" width={140} height={45} className="object-contain" />
+        {isExcelencia ? (
+          <div className="flex flex-col">
+            <span className="text-sm font-black tracking-tight text-[#0f3d2e] leading-tight">
+              EXCELÊNCIA AMBIENTAL
+            </span>
+            <span className="text-[9px] font-extrabold uppercase tracking-widest text-emerald-600">
+              Engenharia &amp; SST
+            </span>
+          </div>
+        ) : (
+          <Image src="/logo.png" alt="Veeluen Solutions" width={140} height={45} className="object-contain" />
+        )}
       </div>
       <nav className="flex-1 px-4 py-6 space-y-1">
         {navItems.map((item) => {
@@ -54,7 +68,9 @@ export function Sidebar() {
               href={item.href}
               className={`flex items-center gap-3 px-3 py-3 rounded-xl font-bold transition-all ${
                 isActive 
-                  ? 'bg-[#0a192f] text-[#d4a373] shadow-md shadow-[#0a192f]/10' 
+                  ? isExcelencia
+                    ? 'bg-[#0f3d2e] text-emerald-300 shadow-md shadow-[#0f3d2e]/15'
+                    : 'bg-[#0a192f] text-[#d4a373] shadow-md shadow-[#0a192f]/10'
                   : 'text-slate-500 hover:bg-slate-50 hover:text-[#0a192f]'
               }`}
             >

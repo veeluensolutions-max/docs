@@ -51,6 +51,21 @@ class PaymentController {
       return res.status(500).json({ error: 'Erro ao listar pagamentos.' });
     }
   }
+
+  async markAsPaid(req, res) {
+    const { id } = req.params;
+    try {
+      const updated = await db('payments')
+        .where({ id, client_id: req.clientId })
+        .update({ status: 'PAID' });
+      if (!updated) return res.status(404).json({ error: 'Pagamento não encontrado.' });
+      const payment = await db('payments').where({ id }).first();
+      return res.json(payment);
+    } catch (err) {
+      logger.error('[Payment] markAsPaid error:', err);
+      return res.status(500).json({ error: 'Erro ao confirmar pagamento.' });
+    }
+  }
 }
 
 module.exports = new PaymentController();

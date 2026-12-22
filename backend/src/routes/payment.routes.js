@@ -11,5 +11,6 @@ router.use(rateLimiter);
 router.post('/', paymentController.create);
 router.get('/:id', paymentController.get);
 router.get('/', paymentController.listByClient);
+router.patch('/:id/pay', paymentController.markAsPaid);
 
 module.exports = router;
