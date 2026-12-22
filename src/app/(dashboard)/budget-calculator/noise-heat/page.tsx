@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useCompany } from "@/components/company/CompanyContext";
+import { ClientSelectorInput, SelectedClientMeta } from "@/components/calculator/ClientSelectorInput";
 
 interface Company {
   id: number;
@@ -210,6 +211,7 @@ export default function NoiseHeatCalculatorPage() {
 
   // Cliente & Dimensionamento
   const [customerName, setCustomerName] = useState("");
+  const [selectedClientMeta, setSelectedClientMeta] = useState<SelectedClientMeta | null>(null);
   const [customerCnpj, setCustomerCnpj] = useState("");
   const [unitCity, setUnitCity] = useState("");
   const [unitUf, setUnitUf] = useState("CE");
@@ -657,6 +659,9 @@ export default function NoiseHeatCalculatorPage() {
           type: "Proposta Técnica",
           service: "Higiene Ocupacional (Ruído e Calor)",
           clientName: customerName.trim(),
+          clientPhone: selectedClientMeta?.phone || "",
+          clientEmail: selectedClientMeta?.email || "",
+          clientContact: selectedClientMeta?.contact_person || "",
           clientCnpj: customerCnpj.trim(),
           clientAddress: unitCity ? `${unitCity}/${unitUf}` : "",
           objective: `Execução de avaliações quantitativas de exposição ocupacional a Ruído (${noiseDosimetries} dosimetria(s) conforme NHO 01 / NR-15) e Calor (${heatEvaluations} avaliação(ões) de IBUTG conforme NHO 06 / NR-15) para a unidade ${customerName.trim()} (${workersCount} trabalhadores), emitida por ${companyName}.`,
@@ -831,12 +836,13 @@ export default function NoiseHeatCalculatorPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-1">Cliente / Unidade *</label>
-                <input
-                  type="text"
+                <ClientSelectorInput
                   value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
+                  onChange={(name, meta) => {
+                    setCustomerName(name);
+                    if (meta) setSelectedClientMeta(meta);
+                  }}
                   placeholder="Ex: MFT – Bob’s Aeroporto"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold"
                 />
               </div>
               <div>

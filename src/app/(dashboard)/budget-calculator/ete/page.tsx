@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useCompany } from "@/components/company/CompanyContext";
+import { ClientSelectorInput, SelectedClientMeta } from "@/components/calculator/ClientSelectorInput";
 
 interface CostItem {
   id: string;
@@ -68,6 +69,7 @@ export default function EteCalculatorPage() {
 
   // Cliente & Parâmetros da ETE
   const [customerName, setCustomerName] = useState("");
+  const [selectedClientMeta, setSelectedClientMeta] = useState<SelectedClientMeta | null>(null);
   const [customerCnpj, setCustomerCnpj] = useState("");
   const [unitCity, setUnitCity] = useState("");
   const [unitUf, setUnitUf] = useState("CE");
@@ -253,6 +255,9 @@ export default function EteCalculatorPage() {
           type: "Proposta Técnica",
           service: "Gestão de ETE",
           clientName: customerName.trim(),
+          clientPhone: selectedClientMeta?.phone || "",
+          clientEmail: selectedClientMeta?.email || "",
+          clientContact: selectedClientMeta?.contact_person || "",
           clientCnpj: customerCnpj.trim(),
           clientAddress: unitCity ? `${unitCity}/${unitUf}` : "",
           objective: `Gestão operacional, monitoramento físico-químico e biológico e responsabilidade técnica da Estação de Tratamento de Efluentes (ETE) com vazão estimada de ${flowRateM3Day} m³/dia (${treatmentType}) na unidade ${customerName.trim()}, modalidade ${contractModel}.`,
@@ -367,12 +372,13 @@ export default function EteCalculatorPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-1">Cliente / Unidade *</label>
-                <input
-                  type="text"
+                <ClientSelectorInput
                   value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
+                  onChange={(name, meta) => {
+                    setCustomerName(name);
+                    if (meta) setSelectedClientMeta(meta);
+                  }}
                   placeholder="Ex: Indústria Alimentícia XYZ"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold"
                 />
               </div>
               <div>

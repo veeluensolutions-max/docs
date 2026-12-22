@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useCompany } from "@/components/company/CompanyContext";
+import { ClientSelectorInput, SelectedClientMeta } from "@/components/calculator/ClientSelectorInput";
 
 interface CostItem {
   id: string;
@@ -68,6 +69,7 @@ export default function Nr13CalculatorPage() {
 
   // Cliente & Equipamentos NR-13
   const [customerName, setCustomerName] = useState("");
+  const [selectedClientMeta, setSelectedClientMeta] = useState<SelectedClientMeta | null>(null);
   const [customerCnpj, setCustomerCnpj] = useState("");
   const [unitCity, setUnitCity] = useState("");
   const [unitUf, setUnitUf] = useState("CE");
@@ -252,6 +254,9 @@ export default function Nr13CalculatorPage() {
           type: "Proposta Técnica",
           service: "Inspeção NR-13",
           clientName: customerName.trim(),
+          clientPhone: selectedClientMeta?.phone || "",
+          clientEmail: selectedClientMeta?.email || "",
+          clientContact: selectedClientMeta?.contact_person || "",
           clientCnpj: customerCnpj.trim(),
           clientAddress: unitCity ? `${unitCity}/${unitUf}` : "",
           objective: `Execução de ${inspectionType} conforme Norma Regulamentadora NR-13 para ${boilersCount} caldeira(s), ${vesselsCount} vaso(s) de pressão e ${tanksPipingCount} tanque(s)/tubulação(ões) na unidade ${customerName.trim()}, emitida por ${activeCompany.name}.`,
@@ -366,12 +371,13 @@ export default function Nr13CalculatorPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-1">Cliente / Unidade *</label>
-                <input
-                  type="text"
+                <ClientSelectorInput
                   value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
+                  onChange={(name, meta) => {
+                    setCustomerName(name);
+                    if (meta) setSelectedClientMeta(meta);
+                  }}
                   placeholder="Ex: Fábrica Metalúrgica ABC"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold"
                 />
               </div>
               <div>

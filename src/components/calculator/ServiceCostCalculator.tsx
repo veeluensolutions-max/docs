@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useCompany } from "@/components/company/CompanyContext";
+import { ClientSelectorInput, SelectedClientMeta } from "@/components/calculator/ClientSelectorInput";
 
 export interface ServiceCostItem {
   id: string;
@@ -93,6 +94,7 @@ export function ServiceCostCalculator({ config }: { config: ServiceCalculatorCon
   const { activeCompany } = useCompany();
 
   const [customerName, setCustomerName] = useState("");
+  const [selectedClientMeta, setSelectedClientMeta] = useState<SelectedClientMeta | null>(null);
   const [customerCnpj, setCustomerCnpj] = useState("");
   const [unitCity, setUnitCity] = useState("");
   const [unitUf, setUnitUf] = useState("CE");
@@ -273,6 +275,9 @@ export function ServiceCostCalculator({ config }: { config: ServiceCalculatorCon
           type: "Proposta Técnica",
           service: config.serviceLabel,
           clientName: customerName.trim(),
+          clientPhone: selectedClientMeta?.phone || "",
+          clientEmail: selectedClientMeta?.email || "",
+          clientContact: selectedClientMeta?.contact_person || "",
           clientCnpj: customerCnpj.trim(),
           clientAddress: unitCity ? `${unitCity}/${unitUf}` : "",
           objective: config.buildObjective({
@@ -388,12 +393,13 @@ export function ServiceCostCalculator({ config }: { config: ServiceCalculatorCon
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-1">Cliente / Unidade *</label>
-                <input
-                  type="text"
+                <ClientSelectorInput
                   value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
+                  onChange={(name, meta) => {
+                    setCustomerName(name);
+                    if (meta) setSelectedClientMeta(meta);
+                  }}
                   placeholder="Nome da empresa cliente"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold"
                 />
               </div>
               <div>
