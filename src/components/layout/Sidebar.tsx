@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { LayoutDashboard, Users, FileText, Settings, LogOut, Calculator, MessageSquare, Megaphone } from 'lucide-react';
+import { LayoutDashboard, Users, FileText, Settings, LogOut, Calculator, MessageSquare, Megaphone, Bot } from 'lucide-react';
 import Image from 'next/image';
 
 export function Sidebar() {
@@ -23,6 +23,7 @@ export function Sidebar() {
     { name: 'Calculadora', href: '/budget-calculator', icon: Calculator },
     { name: 'WhatsApp', href: '/whatsapp', icon: MessageSquare },
     { name: 'Disparos', href: '/broadcast', icon: Megaphone },
+    { name: 'Agente IA', href: '/agent', icon: Bot },
   ];
 
   if (isAdmin) {
