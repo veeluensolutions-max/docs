@@ -11,7 +11,8 @@ import {
   Unlink, 
   Calculator, 
   Check, 
-  Inbox 
+  Inbox,
+  Menu
 } from 'lucide-react';
 import { useTheme } from '@/components/theme/ThemeContext';
 import { useState, useEffect } from 'react';
@@ -19,7 +20,7 @@ import { useNotifications } from '@/components/notifications/NotificationContext
 import { useCompany } from '@/components/company/CompanyContext';
 import { useRouter } from 'next/navigation';
 
-export function Header() {
+export function Header({ onOpenMobileMenu }: { onOpenMobileMenu?: () => void }) {
   const router = useRouter();
   const { theme, toggleTheme } = useTheme();
   const { notifications, unreadCount, loading, markAsRead, markAllAsRead } = useNotifications();
@@ -116,18 +117,30 @@ export function Header() {
   };
 
   return (
-    <header className="h-20 glass-card border-b border-slate-200 flex items-center justify-between gap-4 px-8 shrink-0">
-      <div className="flex items-center gap-3 text-slate-400 w-72 bg-slate-50 px-4 py-2.5 rounded-xl border border-slate-100 focus-within:border-[#b07d3b]/30 focus-within:ring-2 focus-within:ring-[#b07d3b]/10 transition-all">
-        <Search size={18} />
-        <input 
-          type="text" 
-          placeholder="Buscar clientes, propostas ou relatórios..." 
-          className="w-full bg-transparent border-none focus:outline-none text-sm font-medium text-slate-700 placeholder:text-slate-400"
-        />
+    <header className="h-20 glass-card border-b border-slate-200 flex items-center justify-between gap-2 md:gap-4 px-4 md:px-8 shrink-0">
+      <div className="flex items-center gap-3">
+        {onOpenMobileMenu && (
+          <button
+            type="button"
+            onClick={onOpenMobileMenu}
+            aria-label="Abrir menu"
+            className="lg:hidden p-2 rounded-xl text-slate-600 hover:text-[#0a192f] hover:bg-slate-100 cursor-pointer"
+          >
+            <Menu size={22} />
+          </button>
+        )}
+        <div className="hidden md:flex items-center gap-3 text-slate-400 w-64 lg:w-72 bg-slate-50 px-4 py-2.5 rounded-xl border border-slate-100 focus-within:border-[#b07d3b]/30 focus-within:ring-2 focus-within:ring-[#b07d3b]/10 transition-all">
+          <Search size={18} />
+          <input 
+            type="text" 
+            placeholder="Buscar clientes, propostas ou relatórios..." 
+            className="w-full bg-transparent border-none focus:outline-none text-sm font-medium text-slate-700 placeholder:text-slate-400"
+          />
+        </div>
       </div>
 
       {/* Seletor Global de Empresa no Topo */}
-      <div className="flex items-center bg-slate-100/90 p-1 rounded-full border border-slate-200/80 shadow-inner">
+      <div className="flex items-center bg-slate-100/90 p-1 rounded-full border border-slate-200/80 shadow-inner overflow-x-auto max-w-full">
         {companies.map((comp) => {
           const isActive = activeCompany.slug === comp.slug;
           const isExcelencia = comp.slug === "excelencia-ambiental";
@@ -136,7 +149,7 @@ export function Header() {
               key={comp.slug}
               type="button"
               onClick={() => setActiveCompanyBySlug(comp.slug)}
-              className={`px-4 py-1.5 rounded-full text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
+              className={`px-3 md:px-4 py-1.5 rounded-full text-[11px] md:text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
                 isActive
                   ? isExcelencia
                     ? "bg-[#0f3d2e] text-emerald-300 shadow-sm"
