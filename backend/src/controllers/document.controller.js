@@ -257,6 +257,37 @@ class DocumentController {
         logger.error('[Document] Error creating notification on sign:', notifErr);
       }
 
+      // Integração automática com Financeiro: gera lançamento pendente em payments
+      try {
+        let parsedAmount = 0;
+        let contactLabel = name;
+        try {
+          const parsedContent = JSON.parse(doc.content || '{}');
+          if (parsedContent.client) contactLabel = parsedContent.client;
+          const items = parsedContent?.details?.items || parsedContent?.items || [];
+          if (Array.isArray(items) && items.length > 0) {
+            parsedAmount = items.reduce((acc, it) => acc + Number(it.total || 0), 0);
+          } else if (parsedContent.value) {
+            const cleanNum = String(parsedContent.value).replace(/[^\d,.-]/g, '').replace(/\./g, '').replace(',', '.');
+            parsedAmount = Number(cleanNum) || 0;
+          }
+        } catch {}
+
+        if (parsedAmount > 0 && doc.client_id) {
+          await db('payments').insert({
+            client_id: doc.client_id,
+            contact_id: contactLabel,
+            type: `Proposta Aprovada (#${doc.id})`,
+            amount: Math.round(parsedAmount * 100) / 100,
+            status: 'PENDING',
+            created_at: db.fn.now()
+          });
+          logger.info(`[Document] Lançamento financeiro criado automaticamente para proposta #${doc.id} (R$ ${parsedAmount})`);
+        }
+      } catch (payErr) {
+        logger.error('[Document] Erro ao criar lançamento financeiro automático:', payErr);
+      }
+
       return res.json({
         success: true,
         message: 'Documento assinado com sucesso!',
