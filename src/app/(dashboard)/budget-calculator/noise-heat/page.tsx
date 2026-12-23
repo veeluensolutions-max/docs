@@ -25,6 +25,7 @@ import {
 import { apiFetch } from "@/lib/api";
 import { useCompany } from "@/components/company/CompanyContext";
 import { ClientSelectorInput, SelectedClientMeta } from "@/components/calculator/ClientSelectorInput";
+import { PricingSemaphore } from "@/components/calculator/PricingSemaphore";
 
 interface Company {
   id: number;
@@ -421,6 +422,43 @@ export default function NoiseHeatCalculatorPage() {
 
   const removeCostItem = (id: string) => {
     setItems((prev) => prev.filter((it) => it.id !== id));
+  };
+
+  const applyNoiseHeatPreset = (porte: "pequeno" | "medio" | "grande") => {
+    if (porte === "pequeno") {
+      setWorkersCount(12);
+      setNoiseDosimetries(2);
+      setHeatEvaluations(1);
+      setFieldDays(1);
+      setItems([
+        { id: "nhp1", description: "Técnico de Segurança / Higiene", category: "CT", unit: "dia", quantity: 1, unit_value: 150 },
+        { id: "nhp2", description: "Engenharia (análise e revisão)", category: "CT", unit: "hora", quantity: 2, unit_value: 100 },
+        { id: "nhp3", description: "Equipamentos (Dosímetros / IBUTG)", category: "CT", unit: "campanha", quantity: 1, unit_value: 700 },
+        { id: "nhp4", description: "Relatórios Técnicos", category: "CT", unit: "conjunto", quantity: 1, unit_value: 200 },
+        { id: "nhp5", description: "Deslocamento Local", category: "CL", unit: "verba", quantity: 1, unit_value: 150 },
+      ]);
+    } else if (porte === "medio") {
+      setWorkersCount(30);
+      setNoiseDosimetries(4);
+      setHeatEvaluations(2);
+      setFieldDays(2);
+      setItems(DEFAULT_ITEMS);
+    } else {
+      setWorkersCount(80);
+      setNoiseDosimetries(8);
+      setHeatEvaluations(4);
+      setFieldDays(3);
+      setItems([
+        { id: "nhg1", description: "Técnico de Segurança / Higiene", category: "CT", unit: "dia", quantity: 4, unit_value: 150 },
+        { id: "nhg2", description: "Engenharia (análise e revisão)", category: "CT", unit: "hora", quantity: 6, unit_value: 100 },
+        { id: "nhg3", description: "Equipamentos (Campanha Ampliada)", category: "CT", unit: "campanha", quantity: 1, unit_value: 1800 },
+        { id: "nhg4", description: "Relatórios Técnicos + ART", category: "CT", unit: "conjunto", quantity: 1, unit_value: 450 },
+        { id: "nhg5", description: "Logística / Hospedagem / Alimentação", category: "CL", unit: "verba", quantity: 1, unit_value: 1200 },
+      ]);
+    }
+    setManualPrice("");
+    setDiscountValue(0);
+    setFeedback({ type: "ok", text: `Pacote Ruído e Calor ${porte === "pequeno" ? "Pequeno" : porte === "medio" ? "Médio" : "Grande"} Porte aplicado!` });
   };
 
   const handleSaveCompanyTax = async () => {
@@ -830,9 +868,24 @@ export default function NoiseHeatCalculatorPage() {
         <div className="lg:col-span-7 space-y-6">
           {/* Bloco 1: Cliente e Dimensionamento */}
           <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
-            <h2 className="text-sm font-black text-[#0a192f] uppercase tracking-wider">
-              1. Cliente, Unidade e Dimensionamento Técnico
-            </h2>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <h2 className="text-sm font-black text-[#0a192f] uppercase tracking-wider">
+                1. Cliente, Unidade e Dimensionamento Técnico
+              </h2>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[10px] font-bold text-slate-400 uppercase mr-1">Pacote:</span>
+                {(["pequeno", "medio", "grande"] as const).map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => applyNoiseHeatPreset(p)}
+                    className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-[#0a192f] hover:bg-[#d4a373]/25 transition-colors cursor-pointer"
+                  >
+                    {p === "pequeno" ? "Pequeno" : p === "medio" ? "Médio" : "Grande"}
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-1">Cliente / Unidade *</label>
@@ -1155,6 +1208,20 @@ export default function NoiseHeatCalculatorPage() {
               </div>
             ) : simResult ? (
               <div className="space-y-3 text-xs">
+                {(() => {
+                  const activeEval =
+                    simResult.simulation.discounted ||
+                    simResult.simulation.manual ||
+                    simResult.simulation.targetMargin ||
+                    simResult.simulation.markupTotal;
+                  return (
+                    <PricingSemaphore
+                      marginPercent={activeEval.marginPercent}
+                      pv={activeEval.pv}
+                      label="Preço ativo da proposta"
+                    />
+                  );
+                })()}
                 {/* Ponto de Equilíbrio */}
                 <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center">
                   <div>

@@ -21,6 +21,7 @@ import {
 import { apiFetch } from "@/lib/api";
 import { useCompany } from "@/components/company/CompanyContext";
 import { ClientSelectorInput, SelectedClientMeta } from "@/components/calculator/ClientSelectorInput";
+import { PricingSemaphore } from "@/components/calculator/PricingSemaphore";
 
 export interface ServiceCostItem {
   id: string;
@@ -172,6 +173,22 @@ export function ServiceCostCalculator({ config }: { config: ServiceCalculatorCon
 
   const removeItem = (id: string) => {
     setItems((prev) => prev.filter((it) => it.id !== id));
+  };
+
+  const applyPortePreset = (porte: "pequeno" | "medio" | "grande") => {
+    const factor = porte === "pequeno" ? 0.75 : porte === "medio" ? 1 : 1.6;
+    setItems(
+      config.defaultItems.map((it) => ({
+        ...it,
+        quantity: Math.max(1, Math.round(it.quantity * factor)),
+      }))
+    );
+    setMetric1(Math.max(1, Math.round(config.metric1Default * factor)));
+    setMetric2(Math.max(1, Math.round(config.metric2Default * factor)));
+    setFeedback({
+      type: "ok",
+      text: `Pacote ${porte === "pequeno" ? "Pequeno" : porte === "medio" ? "Médio" : "Grande"} Porte aplicado automaticamente!`,
+    });
   };
 
   const handleExportInternalCsv = () => {
@@ -387,9 +404,24 @@ export function ServiceCostCalculator({ config }: { config: ServiceCalculatorCon
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7 space-y-6">
           <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
-            <h2 className="text-sm font-black text-[#0a192f] uppercase tracking-wider">
-              1. Cliente e Escopo Técnico
-            </h2>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <h2 className="text-sm font-black text-[#0a192f] uppercase tracking-wider">
+                1. Cliente e Escopo Técnico
+              </h2>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[10px] font-bold text-slate-400 uppercase mr-1">Pacote:</span>
+                {(["pequeno", "medio", "grande"] as const).map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => applyPortePreset(p)}
+                    className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-[#0a192f] hover:bg-emerald-100 hover:text-emerald-900 transition-colors cursor-pointer capitalize"
+                  >
+                    {p === "pequeno" ? "Pequeno" : p === "medio" ? "Médio" : "Grande"}
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-1">Cliente / Unidade *</label>
@@ -674,6 +706,20 @@ export function ServiceCostCalculator({ config }: { config: ServiceCalculatorCon
               </div>
             ) : simResult ? (
               <div className="space-y-3 text-xs">
+                {(() => {
+                  const activeEval =
+                    simResult.simulation.discounted ||
+                    simResult.simulation.manual ||
+                    simResult.simulation.targetMargin ||
+                    simResult.simulation.markupTotal;
+                  return (
+                    <PricingSemaphore
+                      marginPercent={activeEval.marginPercent}
+                      pv={activeEval.pv}
+                      label="Preço ativo da proposta"
+                    />
+                  );
+                })()}
                 <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center">
                   <div>
                     <p className="font-bold text-slate-600">Ponto de Equilíbrio (PE)</p>

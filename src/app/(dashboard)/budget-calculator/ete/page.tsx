@@ -19,6 +19,7 @@ import {
 import { apiFetch } from "@/lib/api";
 import { useCompany } from "@/components/company/CompanyContext";
 import { ClientSelectorInput, SelectedClientMeta } from "@/components/calculator/ClientSelectorInput";
+import { PricingSemaphore } from "@/components/calculator/PricingSemaphore";
 
 interface CostItem {
   id: string;
@@ -152,6 +153,38 @@ export default function EteCalculatorPage() {
 
   const removeItem = (id: string) => {
     setItems((prev) => prev.filter((it) => it.id !== id));
+  };
+
+  const applyEtePreset = (porte: "pequeno" | "medio" | "grande") => {
+    if (porte === "pequeno") {
+      setFlowRateM3Day(20);
+      setMonthlyVisits(4);
+      setMonthlyLabs(1);
+      setItems([
+        { id: "ep1", description: "Operação / Visitas Técnicas de ETE", category: "CT", unit: "visita", quantity: 4, unit_value: 250 },
+        { id: "ep2", description: "Responsabilidade Técnica / Engenharia Química", category: "CT", unit: "mês", quantity: 1, unit_value: 900 },
+        { id: "ep3", description: "Insumos Químicos (lote pequeno)", category: "CT", unit: "lote", quantity: 1, unit_value: 800 },
+        { id: "ep4", description: "Análises Laboratoriais (DBO/DQO/pH)", category: "CT", unit: "coleta", quantity: 1, unit_value: 450 },
+        { id: "ep5", description: "Deslocamento / Logística", category: "CL", unit: "mês", quantity: 1, unit_value: 250 },
+      ]);
+    } else if (porte === "medio") {
+      setFlowRateM3Day(50);
+      setMonthlyVisits(8);
+      setMonthlyLabs(2);
+      setItems(DEFAULT_ETE_ITEMS);
+    } else {
+      setFlowRateM3Day(120);
+      setMonthlyVisits(16);
+      setMonthlyLabs(4);
+      setItems([
+        { id: "eg1", description: "Operação / Visitas Técnicas de ETE", category: "CT", unit: "visita", quantity: 16, unit_value: 250 },
+        { id: "eg2", description: "Responsabilidade Técnica / Engenharia Química", category: "CT", unit: "mês", quantity: 1, unit_value: 1800 },
+        { id: "eg3", description: "Insumos Químicos (lote industrial)", category: "CT", unit: "lote", quantity: 1, unit_value: 3200 },
+        { id: "eg4", description: "Análises Laboratoriais Completas", category: "CT", unit: "coleta", quantity: 4, unit_value: 450 },
+        { id: "eg5", description: "Deslocamento / Logística", category: "CL", unit: "mês", quantity: 1, unit_value: 650 },
+      ]);
+    }
+    setFeedback({ type: "ok", text: `Pacote ETE ${porte === "pequeno" ? "Pequeno" : porte === "medio" ? "Médio" : "Grande"} Porte aplicado!` });
   };
 
   const handleExportInternalCsv = () => {
@@ -366,9 +399,24 @@ export default function EteCalculatorPage() {
         {/* Esquerda: Dados Técnicos + Planilha */}
         <div className="lg:col-span-7 space-y-6">
           <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
-            <h2 className="text-sm font-black text-[#0a192f] uppercase tracking-wider">
-              1. Cliente e Parâmetros da ETE
-            </h2>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <h2 className="text-sm font-black text-[#0a192f] uppercase tracking-wider">
+                1. Cliente e Parâmetros da ETE
+              </h2>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[10px] font-bold text-slate-400 uppercase mr-1">Pacote:</span>
+                {(["pequeno", "medio", "grande"] as const).map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => applyEtePreset(p)}
+                    className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-[#0a192f] hover:bg-[#d4a373]/25 transition-colors cursor-pointer"
+                  >
+                    {p === "pequeno" ? "Pequeno" : p === "medio" ? "Médio" : "Grande"}
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-1">Cliente / Unidade *</label>
@@ -676,6 +724,20 @@ export default function EteCalculatorPage() {
               </div>
             ) : simResult ? (
               <div className="space-y-3 text-xs">
+                {(() => {
+                  const activeEval =
+                    simResult.simulation.discounted ||
+                    simResult.simulation.manual ||
+                    simResult.simulation.targetMargin ||
+                    simResult.simulation.markupTotal;
+                  return (
+                    <PricingSemaphore
+                      marginPercent={activeEval.marginPercent}
+                      pv={activeEval.pv}
+                      label="Preço ativo da proposta"
+                    />
+                  );
+                })()}
                 <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center">
                   <div>
                     <p className="font-bold text-slate-600">Ponto de Equilíbrio (PE)</p>

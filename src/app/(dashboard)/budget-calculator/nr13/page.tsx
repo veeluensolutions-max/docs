@@ -19,6 +19,7 @@ import {
 import { apiFetch } from "@/lib/api";
 import { useCompany } from "@/components/company/CompanyContext";
 import { ClientSelectorInput, SelectedClientMeta } from "@/components/calculator/ClientSelectorInput";
+import { PricingSemaphore } from "@/components/calculator/PricingSemaphore";
 
 interface CostItem {
   id: string;
@@ -152,6 +153,41 @@ export default function Nr13CalculatorPage() {
 
   const removeItem = (id: string) => {
     setItems((prev) => prev.filter((it) => it.id !== id));
+  };
+
+  const applyNr13Preset = (porte: "pequeno" | "medio" | "grande") => {
+    if (porte === "pequeno") {
+      setBoilersCount(0);
+      setVesselsCount(1);
+      setTanksPipingCount(0);
+      setFieldDays(1);
+      setItems([
+        { id: "np1", description: "Engenheiro Mecânico (PH)", category: "CT", unit: "dia", quantity: 0.5, unit_value: 900 },
+        { id: "np2", description: "Ensaio Ultrassom / Espessura", category: "CT", unit: "equip", quantity: 1, unit_value: 350 },
+        { id: "np3", description: "Calibração Válvula + Manômetro", category: "CT", unit: "conj", quantity: 1, unit_value: 280 },
+        { id: "np4", description: "Laudo NR-13 + ART (CREA)", category: "CT", unit: "laudo", quantity: 1, unit_value: 350 },
+        { id: "np5", description: "Deslocamento Local", category: "CL", unit: "verba", quantity: 1, unit_value: 200 },
+      ]);
+    } else if (porte === "medio") {
+      setBoilersCount(1);
+      setVesselsCount(2);
+      setTanksPipingCount(0);
+      setFieldDays(1);
+      setItems(DEFAULT_NR13_ITEMS);
+    } else {
+      setBoilersCount(2);
+      setVesselsCount(5);
+      setTanksPipingCount(2);
+      setFieldDays(3);
+      setItems([
+        { id: "ng1", description: "Engenheiro Mecânico (PH)", category: "CT", unit: "dia", quantity: 3, unit_value: 900 },
+        { id: "ng2", description: "Ensaios Não Destrutivos (Ultrassom/END)", category: "CT", unit: "equip", quantity: 7, unit_value: 350 },
+        { id: "ng3", description: "Calibração Válvulas e Manômetros", category: "CT", unit: "conj", quantity: 7, unit_value: 280 },
+        { id: "ng4", description: "Laudos NR-13, Prontuários e ART", category: "CT", unit: "laudo", quantity: 1, unit_value: 950 },
+        { id: "ng5", description: "Deslocamento / Hospedagem", category: "CL", unit: "verba", quantity: 1, unit_value: 850 },
+      ]);
+    }
+    setFeedback({ type: "ok", text: `Pacote NR-13 ${porte === "pequeno" ? "Pequeno" : porte === "medio" ? "Médio" : "Grande"} Porte aplicado!` });
   };
 
   const handleExportInternalCsv = () => {
@@ -365,9 +401,24 @@ export default function Nr13CalculatorPage() {
         {/* Esquerda: Dados + Planilha */}
         <div className="lg:col-span-7 space-y-6">
           <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
-            <h2 className="text-sm font-black text-[#0a192f] uppercase tracking-wider">
-              1. Cliente e Equipamentos NR-13
-            </h2>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <h2 className="text-sm font-black text-[#0a192f] uppercase tracking-wider">
+                1. Cliente e Equipamentos NR-13
+              </h2>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[10px] font-bold text-slate-400 uppercase mr-1">Pacote:</span>
+                {(["pequeno", "medio", "grande"] as const).map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => applyNr13Preset(p)}
+                    className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-[#0a192f] hover:bg-[#d4a373]/25 transition-colors cursor-pointer"
+                  >
+                    {p === "pequeno" ? "Pequeno" : p === "medio" ? "Médio" : "Grande"}
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-1">Cliente / Unidade *</label>
@@ -672,6 +723,20 @@ export default function Nr13CalculatorPage() {
               </div>
             ) : simResult ? (
               <div className="space-y-3 text-xs">
+                {(() => {
+                  const activeEval =
+                    simResult.simulation.discounted ||
+                    simResult.simulation.manual ||
+                    simResult.simulation.targetMargin ||
+                    simResult.simulation.markupTotal;
+                  return (
+                    <PricingSemaphore
+                      marginPercent={activeEval.marginPercent}
+                      pv={activeEval.pv}
+                      label="Preço ativo da proposta"
+                    />
+                  );
+                })()}
                 <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center">
                   <div>
                     <p className="font-bold text-slate-600">Ponto de Equilíbrio (PE)</p>
