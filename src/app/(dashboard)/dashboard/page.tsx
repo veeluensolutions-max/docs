@@ -389,11 +389,64 @@ export default function DashboardPage() {
   // Most recent 5 items
   const recentItems = combinedRecent.reverse().slice(0, 5);
 
+  // Funil Comercial & Comparativo Multiempresa
+  const parseCurrencyVal = (val: any): number => {
+    if (typeof val === "number") return val;
+    if (!val) return 0;
+    const clean = String(val).replace(/[^\d,.-]/g, "").replace(/\./g, "").replace(",", ".");
+    return Number(clean) || 0;
+  };
+
+  const funnelCreated = companyDocuments.length;
+  const funnelSent = companyDocuments.filter(
+    (d) => d.status === "Enviada" || d.status === "Em Análise" || d.status === "Aprovada" || d.status === "Aceito"
+  ).length;
+  const funnelViewed = companyDocuments.filter((d) => Number(d.views_count || 0) > 0).length;
+  const funnelApproved = companyDocuments.filter(
+    (d) => d.status === "Aprovada" || d.status === "Aprovado" || d.status === "Aceito"
+  ).length;
+  const funnelBase = Math.max(1, funnelCreated);
+
+  const veeluenDocs = documents.filter(
+    (d) => !(d.company || d.details?.company || "").toLowerCase().includes("excel")
+  );
+  const excelenciaDocs = documents.filter((d) =>
+    (d.company || d.details?.company || "").toLowerCase().includes("excel")
+  );
+  const veeluenTotal = veeluenDocs.reduce((acc, d) => acc + parseCurrencyVal(d.value), 0);
+  const excelenciaTotal = excelenciaDocs.reduce((acc, d) => acc + parseCurrencyVal(d.value), 0);
+  const grandTotal = Math.max(1, veeluenTotal + excelenciaTotal);
+  const fmtBRL = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div>
-        <h1 className="text-3xl font-black text-[#0a192f] tracking-tight">Dashboard</h1>
-        <p className="text-slate-500 mt-1 font-medium">Visão geral do sistema de propostas e relatórios.</p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-3xl font-black text-[#0a192f] tracking-tight">Dashboard</h1>
+          <p className="text-slate-500 mt-1 font-medium">
+            Visão geral de propostas e relatórios — <strong>{showAllCompanies ? "Todas as empresas" : activeCompany.name}</strong>.
+          </p>
+        </div>
+        <div className="inline-flex items-center bg-white p-1 rounded-xl border border-slate-200 shadow-sm self-start">
+          <button
+            type="button"
+            onClick={() => setShowAllCompanies(false)}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              !showAllCompanies ? "bg-[#0a192f] text-[#d4a373]" : "text-slate-500 hover:text-slate-800"
+            }`}
+          >
+            {activeCompany.name}
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowAllCompanies(true)}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              showAllCompanies ? "bg-[#0a192f] text-[#d4a373]" : "text-slate-500 hover:text-slate-800"
+            }`}
+          >
+            Todas ({documents.length})
+          </button>
+        </div>
       </div>
 
       {error && (
@@ -427,6 +480,84 @@ export default function DashboardPage() {
                 </CardContent>
               </Card>
             ))}
+          </div>
+
+          {/* Funil Comercial & Comparativo Multiempresa */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card className="border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl bg-white">
+              <CardHeader className="border-b border-slate-100 pb-4">
+                <CardTitle className="text-base font-bold text-[#0a192f]">
+                  Funil Comercial ({showAllCompanies ? "Todas" : activeCompany.name})
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-5 space-y-3.5">
+                {[
+                  { label: "Propostas Criadas", count: funnelCreated, color: "bg-[#0a192f]" },
+                  { label: "Enviadas / Em Análise", count: funnelSent, color: "bg-blue-600" },
+                  { label: "Visualizadas pelo Cliente", count: funnelViewed, color: "bg-amber-500" },
+                  { label: "Aprovadas / Aceitas", count: funnelApproved, color: "bg-emerald-600" },
+                ].map((step) => {
+                  const pct = funnelCreated > 0 ? Math.round((step.count / funnelBase) * 100) : 0;
+                  return (
+                    <div key={step.label} className="space-y-1">
+                      <div className="flex justify-between text-xs font-bold">
+                        <span className="text-slate-600">{step.label}</span>
+                        <span className="text-[#0a192f]">
+                          {step.count} ({pct}%)
+                        </span>
+                      </div>
+                      <div className="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                        <div className={`h-full rounded-full ${step.color} transition-all duration-500`} style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </CardContent>
+            </Card>
+
+            <Card className="border border-slate-100 shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-2xl bg-white">
+              <CardHeader className="border-b border-slate-100 pb-4">
+                <CardTitle className="text-base font-bold text-[#0a192f]">
+                  Volume de Propostas por Empresa
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-5 space-y-5">
+                <div className="space-y-1.5">
+                  <div className="flex justify-between items-baseline">
+                    <span className="text-xs font-extrabold text-[#0a192f]">
+                      Veeluen Solutions ({veeluenDocs.length} propostas)
+                    </span>
+                    <span className="text-sm font-black text-[#0a192f]">{fmtBRL(veeluenTotal)}</span>
+                  </div>
+                  <div className="w-full h-3 rounded-full bg-slate-100 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-[#0a192f] transition-all duration-500"
+                      style={{ width: `${veeluenTotal > 0 ? Math.max(6, Math.round((veeluenTotal / grandTotal) * 100)) : 0}%` }}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex justify-between items-baseline">
+                    <span className="text-xs font-extrabold text-[#0f3d2e]">
+                      Excelência Ambiental ({excelenciaDocs.length} propostas)
+                    </span>
+                    <span className="text-sm font-black text-[#0f3d2e]">{fmtBRL(excelenciaTotal)}</span>
+                  </div>
+                  <div className="w-full h-3 rounded-full bg-slate-100 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-emerald-600 transition-all duration-500"
+                      style={{ width: `${excelenciaTotal > 0 ? Math.max(6, Math.round((excelenciaTotal / grandTotal) * 100)) : 0}%` }}
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t border-slate-100 flex justify-between items-center text-xs">
+                  <span className="font-bold text-slate-400 uppercase tracking-wider">Volume Total Consolidado</span>
+                  <span className="text-base font-black text-[#0a192f]">{fmtBRL(veeluenTotal + excelenciaTotal)}</span>
+                </div>
+              </CardContent>
+            </Card>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
