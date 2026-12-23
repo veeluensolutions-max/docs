@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { LayoutDashboard, Users, FileText, Settings, LogOut, Calculator, MessageSquare, Megaphone, Bot, Wallet, Package, X } from 'lucide-react';
+import { LayoutDashboard, Users, FileText, Settings, LogOut, Calculator, MessageSquare, Wallet, X } from 'lucide-react';
 import Image from 'next/image';
 import { useCompany } from '@/components/company/CompanyContext';
 
@@ -24,11 +24,8 @@ export function Sidebar({ mobileOpen = false, onClose }: { mobileOpen?: boolean;
     { name: 'Clientes', href: '/clients', icon: Users },
     { name: 'Documentos', href: '/documents', icon: FileText },
     { name: 'Calculadora', href: '/budget-calculator', icon: Calculator },
-    { name: 'Catálogo', href: '/catalog', icon: Package },
     { name: 'Financeiro', href: '/payments', icon: Wallet },
     { name: 'WhatsApp', href: '/whatsapp', icon: MessageSquare },
-    { name: 'Disparos', href: '/broadcast', icon: Megaphone },
-    { name: 'Agente IA', href: '/agent', icon: Bot },
   ];
 
   if (isAdmin) {
